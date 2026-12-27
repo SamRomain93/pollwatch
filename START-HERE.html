@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Set up your county's schedule | PollWatcher</title>
+<style>
+:root {color-scheme:light dark;--paper:#f6f7f8;--card:#fff;--ink:#142638;--sub:#44576a;--line:#cdd6df;--accent:#8a183b;--btn:#8a183b;--hint:#f6f0f2;--error:#9e1622}
+@media(prefers-color-scheme:dark){:root{--paper:#111922;--card:#182431;--ink:#f5f8fb;--sub:#c1cfdf;--line:#495e73;--accent:#ffa2b9;--btn:#9a1d46;--hint:#2c2632;--error:#ffb2ae}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{width:min(100%,820px);margin:auto;padding:clamp(16px,4vw,40px) clamp(16px,4vw,32px) 48px}header,footer,.row,.mast{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}.mast{justify-content:start;gap:10px;font-size:1.12rem;letter-spacing:-.03em}header{padding-bottom:15px;border-bottom:1px solid var(--line)}svg{color:var(--accent)}h1,h2,p{margin:0}h1{letter-spacing:-.045em;line-height:1.1;font-size:clamp(2rem,5.5vw,2.9rem);margin:32px 0 14px;text-wrap:balance}h2{font-size:1.15rem;letter-spacing:-.02em;display:flex;gap:12px;align-items:center;line-height:1.3}p{color:var(--sub);max-width:70ch;margin-top:10px}a{color:var(--accent);font-weight:650;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}header a,footer a{display:inline-flex;min-height:44px;align-items:center}section{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3.5vw,28px);overflow-wrap:anywhere}h2 span{display:grid;place-items:center;color:var(--accent);font-size:.9rem;border-radius:50%;background:var(--hint);min-width:32px;height:32px}label{display:grid;gap:6px;flex:1 1 240px;min-width:0;font-weight:650}input,select,button{font:inherit;min-height:46px;padding:10px 12px;border:1px solid var(--sub);border-radius:8px;width:100%;min-width:0;color:var(--ink);background:var(--card)}input,select{font-weight:400}.row{align-items:end;margin-top:18px}button{display:inline-block;cursor:pointer;font-weight:680;background:var(--btn);color:white;border:1px solid var(--btn);width:auto;padding-inline:20px}button:hover{filter:brightness(1.12)}:focus-visible{outline:3px solid var(--accent);outline-offset:4px}code{font: .92rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere;color:var(--ink)}#command{display:block;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px;margin:16px 0 12px;user-select:all}#error{color:var(--error);font-weight:600}#error:empty{margin:0}#result{color:var(--sub);font-size:.92rem;margin-left:8px}ol{margin:14px 0 0;padding-left:1.4rem;color:var(--sub)}li+li{margin-top:11px}small{display:block;margin-top:10px;font-size:.9rem;color:var(--sub)}footer{font-size:.95rem}
+[hidden]{display:none!important}.paths{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button[aria-pressed=false]{background:var(--card);color:var(--accent);border-color:var(--accent)}#repoError{color:var(--error)}#repoError:empty{margin:0}#deploy{display:inline-flex;align-items:center;min-height:44px}.paths button{flex:1 1 160px}#setupCode{font-family:monospace}
+</style>
+</head>
+<body>
+<main>
+<header><strong class="mast"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>PollWatcher</strong><a href="public/demo.html">Try a practice schedule</a></header>
+<h1>Set up your county’s schedule</h1>
+<p>Use your own domain, your own volunteer list and your own rules. This page works offline. It prepares your setup steps and saves nothing. Your site goes live only when you deploy it.</p>
+<section>
+<h2><span>1</span>Choose where to host it</h2>
+<div class="paths" role="group" aria-label="Hosting method">
+<button type="button" id="local" aria-pressed="true">My own server</button>
+<button type="button" id="cloud" aria-pressed="false">Hosted setup</button>
+</div>
+<div id="localIntro"><p>Use a fresh Linux server with Docker Compose 2.24.4 or newer, OpenSSL and time zone data. Point a domain you control to the server. Allow web traffic on ports 80 and 443. Upload and unpack this ZIP there, outside any public web folder.</p>
+<p>Already running PollWatcher? Use the <a href="docs/upgrading.md">upgrade guide</a> instead.</p></div>
+<div id="cloudIntro" hidden><p>Use your own Vercel account and a new Supabase project. Import a clean copy of the extracted source into your own Git repository. Never upload a working installation, database, settings file or real roster.</p>
+<p>For a private repository, use your authorized Git import in Vercel. For a public source repository, the optional button below prepares a guided import. Only enter a repository URL you intend to share with Vercel.</p></div>
+<div class="row">
+<label for="repo" id="repoLabel" hidden>Public source URL (optional)<input id="repo" type="url" placeholder="https://github.com/team/project" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="repoError"></label>
+<label for="host" id="hostLabel">Site address<input id="host" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="schedule.example.org" maxlength="253" required aria-describedby="error"></label>
+<label for="zone">Election time zone<select id="zone" required></select></label>
+</div>
+<p id="error" role="alert"></p>
+<p id="repoError" role="alert"></p>
+<small><span id="hostHint">Use just the host name, without https:// or a path. </span>Check the suggested time zone against your polling locations.</small>
+</section>
+<section id="serverSteps">
+<h2><span>2</span>Start the server</h2>
+<p>In the server terminal, open the extracted folder. Run this command once. It creates a private database, random keys and an HTTPS proxy. The first build takes a few minutes.</p>
+<noscript>Enable JavaScript to build the command, or follow docs/installation.md.</noscript>
+<p id="empty">Enter your site address above to see your command.</p>
+<div id="ready" hidden><code id="command" tabindex="0"></code><button type="button" id="copy">Copy command</button><span role="status" id="result"></span>
+<p>When HTTPS is ready, visit <strong id="url"></strong>. In a private terminal, run <code>sh scripts/launch.sh token</code> to see the one-time setup token. Do not share it.</p></div>
+</section>
+<section id="cloudSteps" hidden>
+<h2><span>2</span>Deploy from your own account</h2>
+<p><a id="deploy" hidden target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open guided import on Vercel</a></p>
+<p>Connect a <strong>new, empty Supabase database</strong> for production only. Never attach an existing database or share it with previews. Supply these settings when prompted:</p>
+<ol>
+<li><code>POLLWATCHER_DEPLOYMENT</code>: <code>supabase-session</code></li>
+<li><code>NEXT_PUBLIC_TIME_ZONE</code>: <code id="cloudZone"></code></li>
+<li><code>SETUP_TOKEN</code>: create a private, random value below. Save it securely until the owner signs in. It stays on this page and is never added to the link.</li>
+</ol>
+<p><button id="makeToken" type="button">Create setup token</button></p>
+<div id="tokenBox" hidden><label>Private setup token<input id="setupCode" readonly autocomplete="off" spellcheck="false"></label><p><button type="button" id="clearToken">Clear from this page</button></p></div>
+<p>Deploy, then visit <code>/install</code> on the production domain (not a preview). For private import, missing database settings or authenticator setup, see the <a href="docs/installation.md#vercel-with-supabase">hosted checklist</a>.</p>
+</section>
+<section>
+<h2><span>3</span>Create your first election</h2>
+<ol>
+<li>Enter your public organization details and create a private owner login. If prompted, set up an authenticator and store your recovery codes safely.</li>
+<li id="cloudFinish" hidden>Remove <code>SETUP_TOKEN</code> from the host and redeploy. Keep the database binding. Enable <a href="docs/two-factor.md">two-factor authentication</a> before opening registration.</li>
+<li id="serverFinish">Run <code>sh scripts/launch.sh finish</code> to remove the setup token. Privately back up <code>.env.live</code> and your database. Never redistribute your working folder.</li>
+<li>In <strong>Election setup</strong>, enter the date and hours, add sites or paste a spreadsheet, preview the shifts and save. Sign-ups start closed.</li>
+<li>Before inviting volunteers, review your local rules and privacy notices, configure and test <a href="docs/email.md">activation email</a>, enable intake and open the election. You can build schedules without mail.</li>
+</ol>
+</section>
+<footer><a href="docs/installation.md">Installation &amp; troubleshooting</a><a href="docs/operating.md">Organizer guide</a></footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const host = byId('host'), zone = byId('zone'), command = byId('command');
+const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const safeZone = z => /^(UTC|(?:America|Pacific|Asia|Atlantic|Indian|Europe|Africa|Australia|Antarctica|Arctic|Etc)\/[A-Za-z0-9_+/-]+)$/.test(z);
+const zones = new Set(['UTC','America/New_York','America/Chicago','America/Denver','America/Phoenix','America/Los_Angeles','America/Anchorage','Pacific/Honolulu','America/Puerto_Rico','Pacific/Guam',detected,...(Intl.supportedValuesOf?.('timeZone') ?? [])]);
+for(const item of zones) if (safeZone(item)) zone.add(new Option(item.replaceAll('_',' '), item));
+zone.value = safeZone(detected) ? detected : 'UTC';
+function update(showError) {
+  byId('cloudZone').textContent = zone.value;
+  const value = host.value.trim().toLowerCase();
+  const valid = value.length <= 253 && /^[a-z]{2}[a-z0-9-]*$/.test(value.split('.').at(-1)) && value.includes('.') && value.split('.').every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part));
+  const ready = valid && safeZone(zone.value) && zones.has(zone.value);
+  byId('result').textContent = '';
+  byId('error').textContent = !valid && showError ? 'Enter a domain such as schedule.example.org, without a path or port.' : '';
+  host.setAttribute('aria-invalid', String(!valid && showError));
+  byId('ready').hidden = !ready;
+  byId('empty').hidden = ready;
+  command.textContent = ready ? `sh scripts/launch.sh launch ${value} ${zone.value}` : '';
+  byId('url').textContent = ready ? `https://${value}/install` : '';
+  return ready;
+}
+host.addEventListener('input',() => update(false));
+host.addEventListener('blur',() => update(true));
+zone.addEventListener('change',() => update(Boolean(host.value)));
+byId('copy').addEventListener('click',async () => {
+  if (!update(true)) return;
+  try { await navigator.clipboard.writeText(command.textContent); byId('result').textContent = 'Copied.'; }
+  catch { command.focus(); const range = document.createRange(); range.selectNodeContents(command); const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range); byId('result').textContent = 'Selected. Use your device’s Copy command.'; }
+});
+const repoInput = byId('repo'), deployLink = byId('deploy');
+function updateRepository(report) {
+  const repository = repoInput.value.trim();
+  let repo;
+  try { repo = new URL(repository); } catch { repo = null; }
+  const bad = !/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+\/?$/.test(repository) || !repo || repo.protocol !== 'https:' || repo.port ||
+    repo.username || repo.password || repo.search || repo.hash ||
+    !['github.com', 'gitlab.com', 'bitbucket.org'].includes(repo.hostname) ||
+    !/^\/[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\/[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\/?$/.test(repo.pathname);
+  deployLink.hidden = bad;
+  deployLink.removeAttribute('href');
+  byId('repoError').textContent = bad && repository && report ? 'Use the HTTPS repository root on GitHub, GitLab or Bitbucket, without credentials.' : '';
+  repoInput.setAttribute('aria-invalid', String(Boolean(byId('repoError').textContent)));
+  if (bad) return;
+  const deploy = new URL('https://vercel.com/new/clone')
+  deploy.searchParams.set('repository-url', repo.href)
+  deploy.searchParams.set('env', 'SETUP_TOKEN,POLLWATCHER_DEPLOYMENT,NEXT_PUBLIC_TIME_ZONE')
+  deploy.searchParams.set('envDescription', 'Create a new dedicated Supabase project. Enter supabase-session for POLLWATCHER_DEPLOYMENT and a private random SETUP_TOKEN (64 hex characters). Set the election time zone (IANA name).')
+  deploy.searchParams.set('stores', JSON.stringify([
+    { type: 'integration', integrationSlug: 'supabase', productSlug: 'supabase', protocol: 'storage', allowConnectExistingProduct: false },
+  ]))
+  deployLink.href = deploy.href;
+}
+repoInput.addEventListener('input',() => updateRepository(false));
+repoInput.addEventListener('blur',() => updateRepository(true));
+function clearCode() {
+  byId('setupCode').value = '';
+  byId('tokenBox').hidden = true;
+  byId('makeToken').hidden = false;
+}
+byId('clearToken').addEventListener('click',clearCode);
+window.addEventListener('pagehide',clearCode);
+byId('makeToken').addEventListener('click',() => {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  byId('setupCode').value = Array.from(bytes, v => v.toString(16).padStart(2,'0')).join('');
+  byId('tokenBox').hidden = false;
+  byId('makeToken').hidden = true;
+  byId('setupCode').select();
+});
+function mode(hosted) {
+  for (const id of ['localIntro','serverSteps','serverFinish','hostLabel','hostHint','error']) byId(id).hidden = hosted;
+  for (const id of ['cloudIntro','cloudSteps','cloudFinish','repoLabel','repoError']) byId(id).hidden = !hosted;
+  byId('local').setAttribute('aria-pressed',String(!hosted));
+  byId('cloud').setAttribute('aria-pressed',String(hosted));
+  if (!hosted) clearCode();
+  update(false);
+}
+byId('local').addEventListener('click',() => mode(false));
+byId('cloud').addEventListener('click',() => mode(true));
+update(false);
+</script>
+</body>
+</html>

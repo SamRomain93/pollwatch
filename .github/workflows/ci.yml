@@ -1,0 +1,63 @@
+name: Distribution checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: Release gates
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Use PostgreSQL 17 tools
+        run: |
+          set -eu
+          test -x /usr/lib/postgresql/17/bin/initdb
+          printf '%s\n' /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run release:verify
+  containers:
+    name: Fresh Docker install
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Smoke test the loopback installer, then discard the test database
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export COMPOSE_PROJECT_NAME=pw_ci_fixture
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export SETUP_TOKEN="$(openssl rand -hex 32)"
+          export NEXT_PUBLIC_TIME_ZONE=America/Denver
+          trap 'docker compose down -v' EXIT
+          docker compose config --quiet
+          docker compose up --build -d
+          for i in {1..45}; do
+            if docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/ca.crt" 2>/dev/null &&
+               curl --max-time 8 --noproxy '*' --ipv4 --fail --silent --cacert "$RUNNER_TEMP/ca.crt" https://localhost:8443/install -o "$RUNNER_TEMP/install.html" &&
+               grep -Fq 'Create the first owner' "$RUNNER_TEMP/install.html"; then
+              printf '%s\n' 'Fresh installer ready behind verified local HTTPS.'
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps
+          exit 1

@@ -1,0 +1,19 @@
+# Default-deny: never send the worktree, .env files, keys, or operator datasets.
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!src/
+!src/**
+!public/
+!public/**
+!drizzle/
+!drizzle/*.sql
+!drizzle/meta/
+!drizzle/meta/_journal.json
+**/.env*
+**/.npmrc
+**/*.pem
+**/*.key

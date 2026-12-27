@@ -1,0 +1,99 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pollwatcher
+      POSTGRES_USER: pollwatcher
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a private URL-safe POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "pollwatcher", "-d", "pollwatcher"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_ORG_NAME: ${NEXT_PUBLIC_ORG_NAME:-}
+        NEXT_PUBLIC_JURISDICTION: ${NEXT_PUBLIC_JURISDICTION:-}
+        NEXT_PUBLIC_ORG_STATE: ${NEXT_PUBLIC_ORG_STATE:-}
+        NEXT_PUBLIC_ORG_EMAIL: ${NEXT_PUBLIC_ORG_EMAIL:-}
+        NEXT_PUBLIC_ORG_PHONE: ${NEXT_PUBLIC_ORG_PHONE:-}
+        NEXT_PUBLIC_TIME_ZONE: ${NEXT_PUBLIC_TIME_ZONE:-}
+        NEXT_PUBLIC_PRECINCT_URL: ${NEXT_PUBLIC_PRECINCT_URL:-}
+        NEXT_PUBLIC_ELIGIBILITY: ${NEXT_PUBLIC_ELIGIBILITY:-}
+    # PostgreSQL and the server share a private loopback. TCP 5432 is not exposed
+    # to the bridge, proxy or host. Only the HTTPS proxy publishes a host port.
+    network_mode: "service:db"
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://pollwatcher:${POSTGRES_PASSWORD:?Set a private URL-safe POSTGRES_PASSWORD}@127.0.0.1:5432/pollwatcher
+      DATABASE_SSL: disable
+      DATABASE_ALLOW_UPGRADE: ${DATABASE_ALLOW_UPGRADE:-}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      ADMIN_MFA_REQUIRED: ${ADMIN_MFA_REQUIRED:-0}
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY:-}
+      SITE_URL: https://localhost:8443
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
+      CONFIRMATION_ALERT_EMAIL: ${CONFIRMATION_ALERT_EMAIL:-}
+      # Runtime only. Never pass service credentials to a build or the browser.
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
+      EMAIL_API_URL: ${EMAIL_API_URL:-}
+      EMAIL_API_CONFIG: ${EMAIL_API_CONFIG:-}
+      EMAIL_API_SIGNING_SECRET: ${EMAIL_API_SIGNING_SECRET:-}
+      EMAIL_OAUTH_CLIENT_ID: ${EMAIL_OAUTH_CLIENT_ID:-}
+      EMAIL_OAUTH_CLIENT_SECRET: ${EMAIL_OAUTH_CLIENT_SECRET:-}
+      EMAIL_OAUTH_REFRESH_TOKEN: ${EMAIL_OAUTH_REFRESH_TOKEN:-}
+      EMAIL_OAUTH_TOKEN_URL: ${EMAIL_OAUTH_TOKEN_URL:-}
+      EMAIL_OAUTH_SCOPE: ${EMAIL_OAUTH_SCOPE:-}
+      EMAIL_OAUTH_CLIENT_AUTH: ${EMAIL_OAUTH_CLIENT_AUTH:-client_secret_basic}
+      EMAIL_DELIVERY_SOURCE: ${EMAIL_DELIVERY_SOURCE:-}
+      EMAIL_DELIVERY_WEBHOOK_SECRET: ${EMAIL_DELIVERY_WEBHOOK_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CAMPAIGN_COMMANDER_TRANSACTIONAL_KEY: ${CAMPAIGN_COMMANDER_TRANSACTIONAL_KEY:-}
+      MAILGUN_DOMAIN: ${MAILGUN_DOMAIN:-}
+      MAILGUN_REGION: ${MAILGUN_REGION:-us}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMS_ENABLED: ${SMS_ENABLED:-false}
+      SMS_FROM: ${SMS_FROM:-}
+      SMS_API_URL: ${SMS_API_URL:-}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_API_CONFIG: ${SMS_API_CONFIG:-}
+      SMS_STOP_WEBHOOK_SECRET: ${SMS_STOP_WEBHOOK_SECRET:-}
+      GUIDE_CONTACT: ${GUIDE_CONTACT:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      DIGEST_PAUSED: ${DIGEST_PAUSED:-1}
+      BACKUP_EMAIL: ${BACKUP_EMAIL:-}
+      POLLWATCHER_WEBHOOK_SECRET: ${POLLWATCHER_WEBHOOK_SECRET:-}
+      POLLWATCHER_WEBHOOK_URL: ${POLLWATCHER_WEBHOOK_URL:-}
+
+  proxy:
+    image: caddy:2-alpine
+    depends_on:
+      app:
+        condition: service_started
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./scripts/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy-data:/data
+
+volumes:
+  db-data:
+  proxy-data:

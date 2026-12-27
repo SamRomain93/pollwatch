@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Election day practice | PollWatcher</title>
+  <style>
+    *{box-sizing:border-box} :root{color-scheme:light dark;--ink:#132e40;--muted:#4b6370;--ground:#f2f5f6;--line:#cddade;--card:white;--active:#005e54;--warn:#934000;--tag:#e0f5ec;--wait:#fff0d5;--focus:#0065cd}
+    @media(prefers-color-scheme:dark){:root{--ink:#ecf6fa;--muted:#b1c8d0;--ground:#0d1c24;--line:#3d5664;--card:#152935;--active:#82e3c8;--warn:#ffcf92;--tag:#173e3d;--wait:#493421;--focus:#a7d7ff}}
+    body{margin:0;font:1rem/1.5 system-ui,sans-serif;background:var(--ground);color:var(--ink)}
+    .wrap{width:min(66rem,92%);margin:auto}header{background:#123044;color:white}header .wrap,.brand,.toolbar,.action,.roster{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+    header .wrap{padding:1rem 0}.brand{font-weight:700;font-size:1.2rem}header span{font-size:.9rem;color:#b6f5e1}svg{width:1.625rem;height:1.625rem}h1,h2,h3,p{margin:0}main{padding:clamp(1.25rem,4vw,3rem) 0}h1{font-size:clamp(1.85rem,5vw,2.75rem);letter-spacing:-.04em;line-height:1.15;margin:.35rem 0 .65rem}h2{font-size:1.25rem}h3{font-size:1.05rem}.meta{color:var(--muted);font-size:.9375rem}.label{font-size:.8rem;font-weight:700;letter-spacing:.095em;text-transform:uppercase;color:var(--active)}
+    button{appearance:none;cursor:pointer;font:inherit;font-weight:650;line-height:1.25;font-size:.9375rem;min-height:46px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:.5rem;padding:.6rem .95rem}button:hover{border-color:var(--active);color:var(--active)}button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button.primary{background:#006055;color:white;border-color:#006055}button.primary:hover{background:#004941}button:disabled{background:var(--tag);color:var(--active);border-color:transparent;cursor:default}
+    .summary{display:grid;grid-template-columns:repeat(3,1fr);margin:1.65rem 0 1.35rem;gap:.85rem}.summary>div,.panel{border:1px solid var(--line);background:var(--card);border-radius:.85rem}.summary>div{padding:1.15rem 1.35rem}.summary strong{font-size:2rem;letter-spacing:-.035em;display:block;font-variant-numeric:tabular-nums}.summary div:last-child strong{color:var(--warn)}.summary span{color:var(--muted);font-weight:600}
+    .panel{overflow:hidden}.panel>div,.panel>article{padding:1.1rem 1.35rem}.panel>*+*{border-top:1px solid var(--line)}.roster{display:grid;grid-template-columns:1.1fr 1.2fr minmax(11rem,auto);gap:1rem}.roster div:last-child{text-align:right}.tag{display:inline-block;padding:.15rem .6rem;color:var(--active);background:var(--tag);font-weight:600;font-size:.875rem;border-radius:1rem;margin-bottom:.25rem}.warn{color:var(--warn);background:var(--wait)}#notice{padding:1rem 1.2rem;border-left:4px solid var(--active);background:var(--tag);margin:1rem 0 1.5rem}footer{max-width:61ch}#reset{font-size:.875rem} .action{align-items:flex-start}button+button{margin-left:.3rem}
+    @media(max-width:47rem){.summary{gap:.5rem}.summary>div{padding:.7rem}.summary strong{font-size:1.5rem}.summary span{font-size:.875rem}.roster{grid-template-columns:1fr 1fr;gap:.6rem}.roster div:last-child{grid-column:1/-1;text-align:left}.roster button{width:100%}.panel>div,.panel>article{padding:1rem}.toolbar{gap:1rem}.meta{font-size:.9rem}}
+    @media(max-width:25rem){.summary{grid-template-columns:1fr}.summary>div{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.5rem .9rem}.roster{grid-template-columns:1fr}.roster div:last-child{text-align:left}.toolbar button{width:100%}}
+    @media print{button,#notice,footer{display:none}article{break-inside:avoid}.roster{grid-template-columns:1fr 1fr}*{color:black!important;background:white!important}}
+  </style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m7 12 3 3 7-7" stroke="#9cead4"/></svg>PollWatcher</div><span>Interactive demo</span></div></header>
+<main class="wrap">
+  <div class="toolbar"><div><p class="label">Sample County · Training election</p><h1>Election day practice</h1><p class="meta">Try filling a vacancy, checking someone in or handling a cancellation.</p></div><button type="button" id="reset">Reset demo</button></div>
+  <section aria-label="Staffing summary" class="summary">
+    <div><span>Sites covered</span><strong id="covered">2 / 3</strong></div><div><span>Checked in</span><strong id="present">1</strong></div><div><span>Open seats</span><strong id="gaps">1</strong></div>
+  </section>
+  <section class="panel" aria-labelledby="title"><div class="toolbar"><h2 id="title">Morning shifts</h2><p class="meta">7:00 AM to 11:00 AM · Local time</p></div>
+    <article class="roster"><div><h3>Example Library</h3><p class="meta">Precinct 001</p></div><div><span class="tag warn" id="state0">Uncovered</span><p id="who0">Available: Robin</p></div><div><button class="primary" id="assign">Fill opening</button></div></article>
+    <article class="roster"><div><h3>Sample Hall</h3><p class="meta">Precinct 004</p></div><div><span class="tag" id="state1">Assigned</span><p id="who1">Lee · Backup: Casey</p></div><div><button id="cancel">Simulate cancellation</button></div></article>
+    <article class="roster"><div><h3>Practice Center</h3><p class="meta">Precinct 009</p></div><div><span class="tag">Checked in</span><p>Drew</p></div><div><button type="button" onclick="window.print()">Print roster</button></div></article>
+  </section>
+  <p role="status" id="notice">Example Library needs one observer. Robin is trained and available for this shift.</p>
+  <footer class="meta">All people, sites and assignments in this walkthrough are fictional. Nothing is sent or saved. Reset or refresh to start over.</footer>
+  <noscript>Enable JavaScript in your browser to use the practice controls.</noscript>
+</main>
+<script>
+  const byId = id => document.getElementById(id)
+  const first = byId('assign'), second = byId('cancel')
+  let filled, promoted, checked, arrived
+  function draw(message) {
+    byId('covered').textContent = filled ? '3 / 3' : '2 / 3'
+    byId('present').textContent = String(1 + Number(checked) + Number(arrived))
+    byId('gaps').textContent = filled ? '0' : '1'
+    byId('state0').textContent = !filled ? 'Uncovered' : checked ? 'Checked in' : 'Assigned'
+    byId('state0').classList.toggle('warn', !filled)
+    byId('who0').textContent = filled ? 'Robin' : 'Available: Robin'
+    byId('state1').textContent = arrived ? 'Checked in' : promoted ? 'Backup promoted' : 'Assigned'
+    byId('who1').textContent = promoted ? 'Casey' : 'Lee · Backup: Casey'
+    first.textContent = !filled ? 'Fill opening' : checked ? 'Checked in' : 'Check in'
+    second.textContent = !promoted ? 'Simulate cancellation' : arrived ? 'Checked in' : 'Check in'
+    first.disabled = checked; second.disabled = arrived
+    byId('notice').textContent = message
+  }
+  function reset() { filled=promoted=checked=arrived=false; draw('Example Library needs one observer. Robin is trained and available for this shift.') }
+  first.onclick = () => {
+    if (!filled) { filled = true; draw('Robin is now assigned to Example Library. All three sites have coverage.') }
+    else { checked = true; draw('Robin checked in at Example Library.') }
+  }
+  second.onclick = () => {
+    if (!promoted) { promoted = true; draw('Lee cancelled. Casey was promoted from backup to primary at Sample Hall.') }
+    else { arrived = true; draw('Casey checked in at Sample Hall.') }
+  }
+  byId('reset').onclick = reset
+  reset()
+</script>
+</body>
+</html>

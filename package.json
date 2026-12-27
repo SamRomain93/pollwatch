@@ -1,0 +1,72 @@
+{
+  "name": "pollwatcher",
+  "version": "0.4.0",
+  "author": "Sam Romain",
+  "description": "Self-hosted poll watcher scheduling for local volunteer teams.",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "node scripts/check-invariants.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx scripts/seed.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
+    "admin:recover": "tsx scripts/recover-admin.ts",
+    "admin:promote-owner": "tsx scripts/promote-owner.ts",
+    "admin:unlock": "tsx scripts/clear-lockout.ts",
+    "admin:invite": "tsx scripts/invite-admin.ts",
+    "db:backup": "tsx scripts/backup.ts",
+    "check:release": "node scripts/check-release.mjs",
+    "db:check": "tsx scripts/seed.ts --check",
+    "setup": "tsx scripts/setup.ts",
+    "test:transports": "tsx scripts/qa-transports.ts",
+    "sms:check": "tsx scripts/check-sms.ts",
+    "email:check": "tsx scripts/check-email.ts",
+    "db:drill": "node scripts/qa-postgres.mjs",
+    "release:verify": "node scripts/verify-release.mjs",
+    "release:pack": "node scripts/package-release.mjs",
+    "deps:refresh": "node scripts/update-dependencies.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.2",
+    "exceljs": "^4.4.0",
+    "next": "16.4.5",
+    "nodemailer": "11.4.1",
+    "pg": "^8.22.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24.19.2",
+    "@types/pg": "^8.20.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "0.31.11",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.5",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.5",
+    "typescript": "^5",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
+  },
+  "license": "MIT"
+}

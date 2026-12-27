@@ -1,0 +1,15 @@
+# Optional. Copy to .github/dependabot.yml only on a fork that wants hosted updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 4
+    groups:
+      compatible:
+        update-types: [patch, minor]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

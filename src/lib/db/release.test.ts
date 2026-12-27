@@ -1,0 +1,45 @@
+import { readFileSync, existsSync } from 'node:fs'
+import { expect, it } from 'vitest'
+const read = (path: string) => readFileSync(path, 'utf8')
+const pkg = JSON.parse(read('package.json'))
+const lock = JSON.parse(read('package-lock.json'))
+it('versions the private source, not an npm publication', () => {
+  expect(pkg.version).toEqual('0.4.0')
+  expect(pkg.license).toEqual('MIT')
+  expect(read('LICENSE')).toContain(` ${pkg.author} and PollWatcher contributors`)
+  expect(pkg.private).toBe(true)
+  expect([lock.version, lock.packages[''].version]).toEqual([pkg.version, pkg.version])
+  expect(read('CHANGELOG.md')).toContain(`## ${pkg.version}`)
+})
+it('supports local verification and restricts hosted checks to public PRs or manual dispatch', () => {
+  expect(pkg.scripts['release:verify']).toBe('node scripts/verify-release.mjs')
+  expect(pkg.scripts['release:pack']).toBe('node scripts/package-release.mjs')
+  expect(pkg.scripts['deps:refresh']).toBe('node scripts/update-dependencies.mjs')
+  expect(read('scripts/verify-release.mjs')).toMatch(/db:drill/)
+  expect(read('scripts/update-dependencies.mjs')).toContain('--ignore-scripts')
+  expect(read('.github/workflows/ci.yml')).toMatch(/workflow_dispatch/)
+  const workflow = read('.github/workflows/ci.yml')
+  expect(workflow).toContain('pull_request:')
+  expect(workflow).toContain("github.event_name == 'workflow_dispatch' || github.event.repository.private == false")
+  expect(workflow).toContain("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'")
+  expect(workflow).toContain('contents: read')
+  expect(workflow).not.toMatch(/push:|pull_request_target|on: \[push|secrets\.|: write|self-hosted|schedule:/)
+  for (const line of workflow.split('\n').filter(s => s.includes('uses:')))
+    expect(line).toMatch(/actions\/[a-z-]+@[a-f0-9]{40} /)
+  expect(workflow.match(/persist-credentials: false/g)).toHaveLength(2)
+  expect(existsSync('docs/automation/dependabot.yml')).toBe(true)
+})
+it('keeps the shareable practice surface offline and free of intake or tracking', () => {
+  const demo = read('public/demo.html')
+  expect(demo).toContain("connect-src 'none'")
+  expect(demo).not.toMatch(/<form|<input|fetch\(|localStorage|sessionStorage|https?:\/\//i)
+  expect(demo).toContain('fictional')
+})
+it('tests a separate 0.1.0 upgrade against the pinned old ledger and documents rollback', () => {
+  const run = read('scripts/qa-postgres.mjs')
+  expect(run.includes('pollwatch_upgrade_qa')).toBe(true)
+  expect(run.includes('ce29683e300b345be89175228c9bcd12918d5290c6423d352f98625892c08c2c')).toBe(
+    true,
+  )
+  expect(read('docs/upgrading.md')).toContain('Restore into a separate')
+})

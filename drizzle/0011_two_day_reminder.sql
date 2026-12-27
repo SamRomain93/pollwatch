@@ -1,0 +1,17 @@
+-- A third reminder, two days before a shift.
+--
+-- A week ahead is far enough out to be forgotten, and the day before is too late
+-- for anyone to arrange cover. Two days is where a volunteer who cannot make it
+-- can still say so usefully.
+--
+-- IF NOT EXISTS so the migration can be replayed after a rollback: Postgres has
+-- no way to remove an enum label, so re-running without it fails permanently —
+-- and you would only find that out while trying to recover.
+--
+-- BEFORE 'day_before' keeps the enum in chronological order, which is what the
+-- reminder job sorts by when deciding what to send first if a run is cut short.
+--
+-- Nothing in this migration uses the new label. A label added by ALTER TYPE
+-- cannot be used in the transaction that adds it (55P04); the application starts
+-- emitting it after this commits.
+ALTER TYPE "public"."reminder_kind" ADD VALUE IF NOT EXISTS 'two_days_before' BEFORE 'day_before';

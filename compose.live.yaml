@@ -1,0 +1,19 @@
+# Overlay for the explicit public launcher only. Requires Compose 2.24.4+.
+services:
+  app:
+    build:
+      args:
+        NEXT_PUBLIC_TIME_ZONE: ${NEXT_PUBLIC_TIME_ZONE:?Select the election time zone}
+    environment:
+      SITE_URL: https://${PW_HOST:?Set the public hostname}
+      NEXT_PUBLIC_TIME_ZONE: ${NEXT_PUBLIC_TIME_ZONE:?Select the election time zone}
+      ADMIN_MFA_REQUIRED: "1"
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY:?Keep the original private MFA key}
+  proxy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    environment:
+      PW_HOST: ${PW_HOST:?Set the public hostname}
+    volumes:
+      - ./scripts/docker/LiveCaddyfile:/etc/caddy/Caddyfile:ro

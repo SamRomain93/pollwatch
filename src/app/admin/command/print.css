@@ -1,0 +1,20 @@
+@media print {
+  body:has(#command-emergency-sheet) :not(:has(#command-emergency-sheet)):not(#command-emergency-sheet):not(#command-emergency-sheet *) {
+    display: none !important;
+  }
+
+  body:has(#command-emergency-sheet) *:has(#command-emergency-sheet) {
+    display: block !important;
+    overflow: visible !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  #command-emergency-sheet {
+    color: black !important;
+    background: white !important;
+    font-size: 10pt;
+  }
+}

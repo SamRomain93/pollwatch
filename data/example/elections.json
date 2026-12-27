@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "demo-election",
+    "name": "Example election (training only)",
+    "kind": "general",
+    "electionDate": "2099-11-03",
+    "earlyVoting": {
+      "start": "2099-10-24",
+      "end": "2099-10-24",
+      "shifts": [
+        {
+          "start": "09:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    "electionDayShifts": [
+      {
+        "start": "09:00",
+        "end": "12:00"
+      },
+      {
+        "start": "12:00",
+        "end": "15:00"
+      }
+    ],
+    "isActive": true,
+    "shiftSignupsOpen": false,
+    "signupsClosedNote": "Training example only. These dates and locations are fictional. Do not submit personal information."
+  }
+]
