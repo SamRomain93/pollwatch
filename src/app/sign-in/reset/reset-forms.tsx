@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
+import { passwordHint } from '@/lib/auth/password-rules'
 
 import { Alert, Button, Field, INPUT_CLASS } from '@/components/ui'
 import type { PublicBrand } from '@/lib/brand/profile'
@@ -99,7 +100,7 @@ export function CompleteResetForm({ token }: { token: string }) {
         label="New password"
         name="password"
         error={errors.password}
-        hint="At least 10 characters, including a letter and a number."
+        hint={passwordHint}
         required
       >
         <input

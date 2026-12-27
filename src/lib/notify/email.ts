@@ -182,6 +182,15 @@ function receiptMappingError(settings: { idPath?: string; idHeader?: string }) {
     return 'Delivery callbacks require a receipt mapping (idPath or idHeader).'
 }
 
+// Do not invalidate an outstanding link for a known configuration or suppression
+// failure. Transport code still checks the recipient immediately before sending.
+export async function preflightEmail(to: string): Promise<Extract<SendResult, { ok: false }> | undefined> {
+  const setup = emailSetup()
+  if (!setup.ok) return { ok: false, error: 'Email is not configured.' }
+  if (!isMailbox(to)) return { ok: false, error: 'Invalid email address.' }
+  return mailGate(to)
+}
+
 async function mailGate(to: string): Promise<Extract<SendResult, { ok: false }> | undefined> {
   try {
     if (await isEmailSuppressed(canonicalEmail(to))) return { ok: false, suppressed: true, error: 'Email recipient is suppressed.' }

@@ -9,7 +9,7 @@ import { createSession, destroySession } from '@/lib/auth/session'
 import { findSetPasswordToken, redeemSetPasswordToken } from '@/lib/auth/set-password-token'
 import { db } from '@/lib/db'
 import { authTokens, users, volunteers } from '@/lib/db/schema'
-import { sendEmail } from '@/lib/notify/email'
+import { preflightEmail, sendEmail } from '@/lib/notify/email'
 import { passwordResetEmail, resendActivationEmail } from '@/lib/notify/templates'
 import { siteUrl } from '@/lib/url'
 import { fieldErrors, resetCompleteSchema, resetRequestSchema } from '@/lib/validation'
@@ -42,6 +42,7 @@ export async function requestReset(
     return { status: 'error', errors: { _form: limit.message } }
   }
   await recordAttempt('password_reset', email, false)
+  if (await preflightEmail(email)) return { status: 'sent', email }
 
   // A separate staff account can share a mailbox with a volunteer record.
   const volunteer = parsed.data.admin ? undefined : await db.query.volunteers.findFirst({

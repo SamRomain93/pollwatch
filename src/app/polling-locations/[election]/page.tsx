@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation'
 import { DesignationNotice } from '@/components/designation-notice'
 import { ElectionDayDeadlineNotice } from '@/components/signup-deadline'
 import { Alert, ButtonLink, Card, CoverageBadge, PageHeader, PageShell } from '@/components/ui'
-import { SHIFT_SLOTS } from '@/lib/config'
 import { getElection } from '@/lib/queries/elections'
 import { listLocations } from '@/lib/queries/locations'
 import {
@@ -48,14 +47,12 @@ export default async function ElectionPage(props: PageProps<'/polling-locations/
         election.earlyVotingStart && election.earlyVotingEnd
           ? `${formatElectionDate(easternDateTimeToUtc(election.earlyVotingStart, '09:00'))} – ${formatElectionDate(easternDateTimeToUtc(election.earlyVotingEnd, '09:00'))}`
           : null,
-      shifts: election.earlyVotingShifts,
       ...total(early),
     },
     {
       kind: 'election-day' as const,
       eyebrow: 'Election Day',
       when: formatElectionDate(easternDateTimeToUtc(election.electionDate, '07:00')),
-      shifts: election.electionDayShifts,
       ...total(day),
     },
   ].filter((g) => g.locations > 0)
@@ -151,8 +148,7 @@ export default async function ElectionPage(props: PageProps<'/polling-locations/
               </h2>
               {group.when && <p className="mt-2 font-medium">{group.when}</p>}
               <p className="mt-1 text-sm text-muted">
-                {group.shifts.length} {group.shifts.length === 1 ? 'shift' : 'shifts'} a day ·{' '}
-                {SHIFT_SLOTS.length} per shift
+                {group.slots} total {group.slots === 1 ? 'seat' : 'seats'}. Check each location for times and openings.
               </p>
               <p className="mt-6 text-sm font-medium text-accent">
                 View locations <span aria-hidden>→</span>

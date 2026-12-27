@@ -7,6 +7,7 @@
 import { eq } from 'drizzle-orm'
 
 import { captainScopes, locations, users } from '../src/lib/db/schema'
+import { newPassword, passwordHint } from '../src/lib/auth/password-rules'
 import { connect } from './db'
 
 type Args = { username?: string; role?: string; password?: string; city: string[]; precinct: string[] }
@@ -61,8 +62,8 @@ async function main() {
     console.error(`Invalid role "${args.role}". Expected one of: ${VALID_ROLES.join(', ')}`)
     process.exit(1)
   }
-  if (password.length < 12) {
-    console.error('Admin passwords must be at least 12 characters.')
+  if (!newPassword.safeParse(password).success) {
+    console.error(passwordHint)
     process.exit(1)
   }
 

@@ -5,6 +5,9 @@
 - Choose authenticated SMTP, a preset or a custom HTTPS API for email. Optional SMS now supports JSON or form bodies, configurable authentication, receipt mapping and explicit acceptance checks. Existing relay settings still work. Signed inbound STOP and number-specific consent are still required.
 - Configure optional server-side transports and jobs in Compose without editing the image. The app now restarts with the Docker daemon unless explicitly stopped. Recheck private environment settings before restarting; do not configure a live service in a test deployment.
 - Added a hosting guide, tool-neutral contributor instructions, issue forms, release checks and an isolated SMTP/HTTPS protocol exercise. Clarified authorship under the existing MIT license.
+- Sign-in links follow each intake policy. The election overview uses saved seat totals rather than a fixed template count.
+- New accounts, resets and operator tools share one password policy. Known mail configuration and suppression failures no longer replace activation links. Changing a phone detaches the previous callback contact while preserving STOP and replay records.
+- The migration check covers quoted and unquoted public tables. The source CI job uses the runner's installed PostgreSQL tools; Compose tests PostgreSQL 17.
 - No database migration since 0.3.0. Keep existing settings and keys; follow [the upgrade guide](docs/upgrading.md), not the new-site launcher.
 
 ## 0.3.0

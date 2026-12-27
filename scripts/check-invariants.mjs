@@ -10,6 +10,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { missingRls } from './migration-coverage.mjs'
 
 const failures = []
 const check = (name, ok, detail) => {
@@ -44,14 +45,11 @@ const read = (p) => readFileSync(p, 'utf8')
 {
   const sql = readdirSync('drizzle')
     .filter((f) => f.endsWith('.sql'))
+    .sort()
     .map((f) => read(join('drizzle', f)))
     .join('\n')
 
-  const created = [...sql.matchAll(/CREATE TABLE(?: IF NOT EXISTS)? "(\w+)"/gi)].map((m) => m[1])
-  const secured = new Set(
-    [...sql.matchAll(/ALTER TABLE "(\w+)" ENABLE ROW LEVEL SECURITY/gi)].map((m) => m[1]),
-  )
-  const missing = [...new Set(created)].filter((t) => !secured.has(t))
+  const missing = missingRls(sql)
   check('every table has RLS enabled', missing.length === 0, `missing: ${missing.join(', ')}`)
 }
 

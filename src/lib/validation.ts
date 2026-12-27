@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { newPassword as password } from './auth/password-rules'
 import { splitBirthdateDigits } from './birthdate'
 
 /** Digits only, so `(202) 555-0101` and `202-555-0101` both store identically. */
@@ -225,14 +226,6 @@ export const registrationSchema = z.object({
 
 export type RegistrationInput = z.input<typeof registrationSchema>
 export type RegistrationData = z.output<typeof registrationSchema>
-
-/** Shared password rules, so reset and activation cannot drift apart. */
-const password = z
-  .string()
-  .min(10, 'Password must be at least 10 characters.')
-  .max(200)
-  .regex(/[a-zA-Z]/, 'Password must contain a letter.')
-  .regex(/[0-9]/, 'Password must contain a number.')
 
 export const activationSchema = z
   .object({

@@ -5,10 +5,10 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, sql } from 'drizzle-o
 import { generateToken, hashToken } from '@/lib/auth/password'
 import { db } from '@/lib/db'
 import { adminAlerts, authTokens, volunteers } from '@/lib/db/schema'
-import { needsFreshConfirmationLink } from '@/lib/notify/confirmation-link'
 import {
   confirmationStatus,
   getCampaignCommanderStatus,
+  preflightEmail,
   sendEmail,
   supportsDeliveryChecks,
   type SendResult,
@@ -67,42 +67,20 @@ async function noteConfirmationUnknown(volunteerId: string) {
   }).where(eq(volunteers.id, volunteerId))
 }
 
-async function findUnusedUnexpiredConfirmation(volunteerId: string) {
-  return db.query.authTokens.findFirst({
-    where: and(
-      eq(authTokens.volunteerId, volunteerId),
-      eq(authTokens.purpose, 'confirm_email'),
-      isNull(authTokens.usedAt),
-      gt(authTokens.expiresAt, new Date()),
-    ),
-    columns: { usedAt: true, expiresAt: true },
-  })
-}
-
-/**
- * Delete previous links and insert one 7-day confirmation link.
- *
- * Same order as registration: the old rows go first, then a single new token,
- * then the caller sends. A stored row is only a hash, so a link that is
- * missing, used, or expired cannot be put back into an email. A still-valid
- * hash cannot either. One new link is issued either way, and it is the only
- * confirmation link left for this volunteer.
- */
-export async function issueConfirmationLink(volunteerId: string): Promise<string> {
-  const existing = await findUnusedUnexpiredConfirmation(volunteerId)
-  // Registration deletes the volunteer's previous links, then inserts one
-  // 7-day confirmation link. Do that when nothing unused and unexpired is
-  // left, and also when the only record is a hash that cannot be mailed.
-  if (needsFreshConfirmationLink(existing) || existing) {
-    await db.delete(authTokens).where(eq(authTokens.volunteerId, volunteerId))
-  }
-
+// Only hashes are stored, so a new message needs a fresh link. Replace
+// confirmation links atomically, never independent password reset tokens.
+async function issueConfirmationLink(volunteerId: string): Promise<string> {
   const token = generateToken()
-  await db.insert(authTokens).values({
-    volunteerId,
-    tokenHash: hashToken(token),
-    purpose: 'confirm_email',
-    expiresAt: new Date(Date.now() + TOKEN_TTL_MS),
+  await db.transaction(async (tx) => {
+    await tx.delete(authTokens).where(and(
+      eq(authTokens.volunteerId, volunteerId), eq(authTokens.purpose, 'confirm_email'),
+    ))
+    await tx.insert(authTokens).values({
+      volunteerId,
+      tokenHash: hashToken(token),
+      purpose: 'confirm_email',
+      expiresAt: new Date(Date.now() + TOKEN_TTL_MS),
+    })
   })
   return token
 }
@@ -116,8 +94,10 @@ async function sendConfirmationLink(
   },
   options?: { maxAttempts?: number },
 ): Promise<SendResult> {
-  const token = await issueConfirmationLink(params.volunteerId)
+  const blocked = await preflightEmail(params.to)
+  if (blocked) return blocked
   const base = await siteUrl()
+  const token = await issueConfirmationLink(params.volunteerId)
   return sendEmail(
     confirmationEmail({
       to: params.to,

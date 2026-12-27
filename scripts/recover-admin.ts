@@ -1,4 +1,5 @@
 import { and, eq, inArray, or } from 'drizzle-orm'
+import { newPassword } from '../src/lib/auth/password-rules'
 import { hashPassword } from '../src/lib/auth/password'
 import { authTokens, users } from '../src/lib/db/schema'
 
@@ -8,7 +9,7 @@ async function recover() {
   const password = process.env.ADMIN_PASSWORD
   delete process.env.ADMIN_PASSWORD
   if (flag !== '--username' || !username || extra.length || !password ||
-      password.trim().length < 12 || Buffer.byteLength(password) > 72) {
+      !newPassword.safeParse(password).success) {
     throw new Error('Invalid recovery input')
   }
   // Require an explicit one-time secret, not a password left in .env.local.

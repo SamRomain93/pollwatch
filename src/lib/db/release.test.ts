@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { missingRls } from '../../../scripts/migration-coverage.mjs'
 const read = (path: string) => readFileSync(path, 'utf8')
 const pkg = JSON.parse(read('package.json'))
 const lock = JSON.parse(read('package-lock.json'))
@@ -42,4 +43,16 @@ it('tests a separate 0.1.0 upgrade against the pinned old ledger and documents r
     true,
   )
   expect(read('docs/upgrading.md')).toContain('Restore into a separate')
+})
+
+it('checks quoted and unquoted public tables in migration order', () => {
+  const created = `CREATE TABLE public.new_data (id int);
+    CREATE TABLE IF NOT EXISTS "public"."OldData" (id int);
+    create table Other (id int);
+    -- ALTER TABLE public.new_data ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE ONLY PUBLIC.OTHER ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE "OldData" ENABLE ROW LEVEL SECURITY;`
+  expect(missingRls(created)).toEqual(['new_data'])
+  expect(missingRls(`${created} ALTER TABLE "new_data" ENABLE ROW LEVEL SECURITY;`)).toEqual([])
+  expect(missingRls(`${created} ALTER TABLE other DISABLE ROW LEVEL SECURITY;`)).toEqual(['new_data', 'other'])
 })

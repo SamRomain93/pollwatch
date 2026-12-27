@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { passwordHint } from '@/lib/auth/password-rules'
 import { ELECTION_TZ } from '@/lib/time'
 import { createOwner } from './actions'
 
@@ -48,7 +49,7 @@ export function OwnerForm() {
       </label>
       <p id="recovery-info" className="text-sm text-muted">
         Email recovery requires this address and a working mail provider. The default Docker setup does not send mail.
-        Store your password and two-factor recovery codes separately.
+        {passwordHint} Store your password and two-factor recovery codes separately.
       </p>
       <label className="grid gap-1">
         Password

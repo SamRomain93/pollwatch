@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { z } from 'zod'
+import { newPassword } from '../auth/password-rules'
 import { parseBrandFields } from '../brand/profile'
 import { hashPassword, hashToken, safeEqual } from '../auth/password'
 import { configuredSiteUrl } from '../db/marketplace'
@@ -71,11 +72,7 @@ const ownerInput = z
       .regex(/^[a-zA-Z0-9._-]{4,32}$/)
       .toLowerCase(),
     email: z.union([z.string().trim().toLowerCase().pipe(z.email().max(160)), z.literal('')]),
-    password: z
-      .string()
-      .min(12)
-      .max(72)
-      .refine((value) => Buffer.byteLength(value, 'utf8') <= 72 && !value.includes('\0')),
+    password: newPassword,
     confirmPassword: z.string().max(72),
   })
   .refine(({ password, confirmPassword }) => password === confirmPassword)

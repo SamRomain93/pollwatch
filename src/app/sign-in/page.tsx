@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 
 import { Alert, Card, PageHeader, PageShell } from '@/components/ui'
 import { getSessionUser } from '@/lib/auth/session'
+import { getPolicy } from '@/lib/policy'
+import { permitsCollection, permitsMinimalInterest } from '@/lib/policy/model'
 import { nextElection } from '@/lib/queries/elections'
 
 import { SignInForm } from './sign-in-form'
@@ -14,7 +16,9 @@ export default async function SignInPage(props: PageProps<'/sign-in'>) {
   const user = await getSessionUser()
   if (user) redirect('/my-shifts')
 
-  const registrationOpen = Boolean(await nextElection())
+  const policy = await getPolicy()
+  const registrationOpen = permitsCollection(policy) && Boolean(await nextElection().catch(() => null))
+  const interestOpen = !registrationOpen && permitsMinimalInterest(policy)
 
   const params = await props.searchParams
   const next = typeof params.next === 'string' ? params.next : undefined
@@ -23,7 +27,7 @@ export default async function SignInPage(props: PageProps<'/sign-in'>) {
     <PageShell width="narrow">
       <PageHeader
         title="Sign in"
-        lede="Use the username and password you created from your confirmation email."
+        lede="Use the username and password you chose when setting up your account."
       />
 
       {params.passwordSet === '1' && <div className="mb-5">
@@ -49,18 +53,18 @@ export default async function SignInPage(props: PageProps<'/sign-in'>) {
           </> : <>
             If you cannot find it,{' '}
             <Link href="/contact" className="text-accent underline underline-offset-4">contact the organizer for help</Link>.
-            {' '}The next-cycle interest list does not create an account or send a confirmation link.
+            {interestOpen && ' The next-cycle interest list does not create an account or send a confirmation link.'}
           </>}
         </Alert>
 
-        <p>
+        {(registrationOpen || interestOpen) && <p>
           <Link
             href={registrationOpen ? '/register' : '/interest'}
             className="inline-flex min-h-12 items-center text-base font-medium text-accent underline underline-offset-4"
           >
             {registrationOpen ? 'Not registered yet? Register to volunteer' : 'New here? Join the next-cycle interest list'}
           </Link>
-        </p>
+        </p>}
         <p>
           <Link
             href="/sign-in/reset"

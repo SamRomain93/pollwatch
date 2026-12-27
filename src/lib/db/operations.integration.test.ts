@@ -176,6 +176,7 @@ describe.skipIf(!run)('private disposable cluster only', () => {
     const revision = randomUUID()
     const policy = {
       ...createDraft(),
+      fields: { ...createDraft().fields, cellPhone: 'optional' },
       reviewed: true,
       registrationOpen: true,
       jurisdiction: 'Practice',
@@ -218,14 +219,26 @@ describe.skipIf(!run)('private disposable cluster only', () => {
       expect(
         await updateVolunteerContact(county, created.id, { ...form, email: 'other@example.test' }),
       ).toMatchObject({ ok: false, reason: 'email-locked' })
+      const previous = '2025550142'
+      await q(`update volunteers set cell_phone=$2, sms_consent_text='past', sms_consent_at=now() where id=$1`, [created.id, previous])
+      await q(`insert into notification_callback_events(channel,source,event_id,subject_key)
+        values ('sms','edit-test','old',$1), ('sms','edit-test','other',$2)`, ['+1' + previous, '+1' + '2025550143'])
+      await q(`insert into notification_sms_stops(sender,phone) values ('edit-test',$1)`, ['+1' + previous])
       expect(
-        await updateVolunteerContact(county, created.id, { ...form, firstName: 'Forest' }),
+        await updateVolunteerContact(county, created.id, { ...form, firstName: 'Forest', cellPhone: '2025550144' }),
       ).toMatchObject({ ok: true })
+      expect(await q(`select cell_phone, sms_consent_at, sms_consent_text from volunteers where id=$1`, [created.id]))
+        .toEqual([{ cell_phone: '2025550144', sms_consent_at: null, sms_consent_text: null }])
+      expect(await q(`select event_id,subject_key from notification_callback_events where source='edit-test' order by event_id`))
+        .toEqual([{ event_id: 'old', subject_key: '' }, { event_id: 'other', subject_key: '+1' + '2025550143' }])
+      expect(await q(`select phone from notification_sms_stops where sender='edit-test'`)).toEqual([{ phone: '+1' + previous }])
       expect(await q('select email,first_name from volunteers where id=$1', [created.id])).toEqual([
         { first_name: 'Forest', email: form.email },
       ])
     } finally {
       await q('delete from site_content where key=$1', [POLICY_KEY])
+      await q(`delete from notification_callback_events where source='edit-test'`)
+      await q(`delete from notification_sms_stops where sender='edit-test'`)
       await q("delete from volunteers where email in ('paper@example.test','other@example.test')")
     }
   })

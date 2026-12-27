@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { Alert, ButtonLink, Card, PageHeader, PageShell } from '@/components/ui'
+import { needsFreshConfirmationLink } from '@/lib/notify/confirmation-link'
 import { hashToken } from '@/lib/auth/password'
 import { db } from '@/lib/db'
 import { authTokens, volunteers } from '@/lib/db/schema'
@@ -18,6 +19,8 @@ export default async function ActivatePage(props: PageProps<'/sign-in/activate'>
   const record = token
     ? await db
         .select({
+          expiresAt: authTokens.expiresAt,
+          usedAt: authTokens.usedAt,
           firstName: volunteers.firstName,
           lastName: volunteers.lastName,
           email: volunteers.email,
@@ -36,19 +39,18 @@ export default async function ActivatePage(props: PageProps<'/sign-in/activate'>
         .then((rows) => rows[0])
     : undefined
 
-  if (!record) {
+  if (!record || needsFreshConfirmationLink(record)) {
     return (
       <PageShell width="narrow">
         <PageHeader title="This link is no longer valid" />
         <Alert tone="warning" title="The confirmation link expired or has already been used">
           <p>
-            Confirmation links are good for 7 days and can only be used once. Submit the
-            registration form again and we will email you a new one — your information is already
-            saved, so it only takes a moment.
+            Confirmation links are good for 7 days and can only be used once. Request a new
+            link using the email address you registered with.
           </p>
         </Alert>
         <div className="mt-6 flex flex-wrap gap-3">
-          <ButtonLink href="/register">Send me a new link</ButtonLink>
+          <ButtonLink href="/sign-in/reset">Request a new link</ButtonLink>
           <ButtonLink href="/sign-in" variant="secondary">
             I already have an account
           </ButtonLink>

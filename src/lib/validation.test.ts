@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { contactSchema, registrationSchema, volunteerCreateSchema } from './validation'
+import { activationSchema, resetCompleteSchema, signInSchema, contactSchema, registrationSchema, volunteerCreateSchema } from './validation'
 
 const paperSignup = {
   firstName: 'Demo',
@@ -251,4 +251,16 @@ describe('public registration precinct', () => {
     expect(r.success).toBe(false)
     if (!r.success) expect(r.error.issues[0].message).toMatch(/precinct number/i)
   })
+})
+
+it('uses the same new password limits at activation and reset, not when verifying older logins', () => {
+  const fields = (password: string) => ({ token: 'fixture-token', username: 'demo', password, confirmPassword: password })
+  for (const schema of [activationSchema, resetCompleteSchema]) {
+    for (const value of ['abcdefghij1', ' abcdefghij1 ', 'abcde123456\0', 'abcde123456789'.padEnd(44, 'é')]) {
+      expect(schema.safeParse(fields(value)).success).toBe(false)
+    }
+    expect(schema.safeParse(fields('abcde1234567')).success).toBe(true)
+    expect(schema.safeParse(fields('a1' + 'é'.repeat(35))).success).toBe(true)
+  }
+  expect(signInSchema.safeParse(fields('abcdefghij1')).success).toBe(true)
 })

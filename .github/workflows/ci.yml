@@ -22,11 +22,13 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Use PostgreSQL 17 tools
+      - name: Locate the runner’s PostgreSQL tools
         run: |
           set -eu
-          test -x /usr/lib/postgresql/17/bin/initdb
-          printf '%s\n' /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+          bindir="$(pg_config --bindir)"
+          test -x "$bindir/initdb"
+          "$bindir/postgres" --version
+          printf '%s\n' "$bindir" >> "$GITHUB_PATH"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run release:verify
   containers:

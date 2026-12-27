@@ -309,7 +309,7 @@ try {
     expected,
   )
   assert.equal(
-    sql(`select count(*) from pg_class c where relnamespace='public'::regnamespace and relkind='r' and
+    sql(`select count(*) from pg_class c where relnamespace='public'::regnamespace and relkind in ('r','p') and
     (not relrowsecurity or has_table_privilege('anon',c.oid,'select,insert,update,delete,truncate') or has_table_privilege('authenticated',c.oid,'select,insert,update,delete,truncate'))`),
     '0',
   )

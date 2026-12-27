@@ -123,6 +123,11 @@ export async function updateVolunteerContact(
         .where(inScope)
         .returning({ id: volunteers.id })
       if (!updated.length) return { ok: false, reason: 'denied' }
+      // Keep the prior number's STOP and replay protection, not its contact link.
+      if (fields.includes('cellPhone') && current.cellPhone && /^\d{10}$/.test(current.cellPhone)) {
+        await tx.execute(sql`update notification_callback_events set subject_key=''
+          where channel='sms' and subject_key=${'+1' + current.cellPhone}`)
+      }
       return { ok: true, name: `${patch.firstName} ${patch.lastName}`, fields }
     })
     return result ?? invalid({ _form: POLICY_CHANGED })

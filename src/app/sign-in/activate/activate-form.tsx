@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { passwordHint } from '@/lib/auth/password-rules'
 
 import { Alert, Button, Field, INPUT_CLASS } from '@/components/ui'
 
@@ -37,7 +38,7 @@ export function ActivateForm({ token, suggestion }: { token: string; suggestion:
         label="Choose a password"
         name="password"
         error={errors.password}
-        hint="At least 10 characters, including a letter and a number."
+        hint={passwordHint}
         required
       >
         <input

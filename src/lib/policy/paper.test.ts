@@ -14,7 +14,7 @@ const policy = {
   fields: { ...createDraft().fields, cellPhone: 'optional' }, smsConsent: 'Optional reminders',
 }
 const county = { kind: 'county' } as const
-const tx = { select: m.select, insert: m.insert, update: () => ({ set: m.set }) }
+const tx = { execute: vi.fn(), select: m.select, insert: m.insert, update: () => ({ set: m.set }) }
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -53,5 +53,6 @@ it('clears the stored SMS grant when an authorized edit changes its normalized n
     .mockReturnValueOnce({ from: () => ({ where: () => ({ for: async () => [current] }) }) })
   m.set.mockReturnValue({ where: () => ({ returning: async () => [{ id: 'example' }] }) })
   expect(await updateVolunteerContact(county, 'example', raw)).toMatchObject({ ok: true })
+  expect(tx.execute).toHaveBeenCalledOnce()
   expect(m.set).toHaveBeenCalledWith(expect.objectContaining({ cellPhone: '2025550191', smsConsentAt: null, smsConsentText: null }))
 })

@@ -36,7 +36,7 @@ export async function createOwner(
   if (!input)
     return {
       error:
-        'Check the public name (no commas), county, two-letter state, public email, owner username and matching passwords (12 characters minimum, 72 UTF-8 bytes maximum).',
+        'Check the public name (no commas), county, two-letter state, public email, owner username and matching passwords (at least 12 characters with a letter and number, 72 UTF-8 bytes maximum).',
     }
   const result = await bootstrapOwner(input)
   if (result.kind !== 'created')
