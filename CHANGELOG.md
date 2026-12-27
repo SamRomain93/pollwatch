@@ -7,7 +7,7 @@
 - Added a hosting guide, tool-neutral contributor instructions, issue forms, release checks and an isolated SMTP/HTTPS protocol exercise. Clarified authorship under the existing MIT license.
 - Sign-in links follow each intake policy. Expired links route to account recovery, even while intake is closed. Election and location overviews use saved seat totals rather than template counts.
 - New accounts, resets and operator tools share one password policy. Known mail configuration and suppression failures no longer replace activation links. Changing a phone detaches the previous callback contact while preserving STOP and replay records.
-- The migration check covers quoted and unquoted public tables. The source CI job uses the runner's installed PostgreSQL tools; Compose tests PostgreSQL 17.
+- The migration check covers quoted and unquoted public tables. The source CI job and Docker installer both use PostgreSQL 17.
 - No database migration since 0.3.0. The maintenance command and native release drill now use the same migration checks as startup. **All non-console email transports require an explicit verified `EMAIL_FROM`.** Keep existing settings and keys; follow [the upgrade guide](docs/upgrading.md), not the new-site launcher.
 
 ## 0.3.0

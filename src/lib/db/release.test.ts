@@ -69,3 +69,14 @@ it('uses the startup migration engine in the CLI and the native fresh install dr
   expect(read('scripts/migrate.ts')).toContain("process.env.DATABASE_ALLOW_UPGRADE === '1'")
   expect(read('scripts/qa-postgres.mjs')).toContain("['scripts/migrate.ts']")
 })
+
+it('tests the documented PostgreSQL major version on hosted runners and in Compose', () => {
+  const workflow = read('.github/workflows/ci.yml')
+  expect(read('compose.yaml')).toContain('image: postgres:17-')
+  expect(workflow).toContain('postgresql-17 postgresql-client-17')
+  expect(workflow).toContain('signed-by=')
+  expect(workflow).toContain('B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8')
+  expect(workflow).toContain('/usr/lib/postgresql/17/bin')
+  expect(workflow).not.toContain('$(pg_config --bindir)')
+  expect(read('scripts/qa-postgres.mjs')).toContain('PostgreSQL 17')
+})

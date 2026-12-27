@@ -269,6 +269,12 @@ async function checkCapacity() {
 }
 let started = false
 try {
+  // The fresh journal creates an enum, adds a label and uses that label
+  // in an index within one transaction. Older servers reject this sequence.
+  const version = run('postgres', ['--version']).match(/PostgreSQL\) (\d+)/)
+  if (!version || Number(version[1]) < 17) {
+    throw new Error('Put PostgreSQL 17 server and client tools first on PATH for this drill.')
+  }
   writeFileSync(pw, password + '\n', { flag: 'wx', mode: 0o600 })
   run('initdb', [
     '-D',

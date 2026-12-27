@@ -15,6 +15,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - name: Use PostgreSQL 17 for the disposable release drill
+        shell: bash
+        run: |
+          set -euo pipefail
+          bindir=/usr/lib/postgresql/17/bin
+          if [[ ! -x "$bindir/initdb" || ! -x "$bindir/pg_dump" ]]; then
+            # Ubuntu 24.04 may preinstall 16. Only trust the scoped upstream
+            # signing key published at postgresql.org/download/linux/ubuntu/.
+            key="$RUNNER_TEMP/pgdg.asc"
+            curl --proto '=https' --max-time 40 --retry 3 -fsS https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$key"
+            fingerprint="$(gpg --batch --show-keys --with-colons "$key" | awk -F: '$1 == "fpr" {print $10}')"
+            test "$fingerprint" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+            sudo install -m 0644 "$key" /usr/share/keyrings/pollwatcher-pgdg.asc
+            printf '%s\n' 'deb [signed-by=/usr/share/keyrings/pollwatcher-pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pollwatcher-pgdg.list >/dev/null
+            sudo apt-get -qq -o Acquire::Retries=3 update
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -qq -y --no-install-recommends install postgresql-17 postgresql-client-17
+          fi
+          "$bindir/postgres" --version
+          test -x "$bindir/initdb" && test -x "$bindir/pg_dump"
+          printf '%s\n' "$bindir" >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -22,13 +42,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Locate the runner’s PostgreSQL tools
-        run: |
-          set -eu
-          bindir="$(pg_config --bindir)"
-          test -x "$bindir/initdb"
-          "$bindir/postgres" --version
-          printf '%s\n' "$bindir" >> "$GITHUB_PATH"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run release:verify
   containers:
