@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { emailSetup } from './email'
 import { deliverConfirmation } from './confirmations'
 
 const m = vi.hoisted(() => ({ check: vi.fn(), remove: vi.fn(), insert: vi.fn(), send: vi.fn() }))
@@ -41,4 +42,15 @@ it('checks suppression before rotating and submitting the confirmation', async (
   expect(m.check).toHaveBeenCalledBefore(m.remove)
   expect(m.insert).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'confirm_email', volunteerId: person.volunteerId }))
   expect(m.insert).toHaveBeenCalledBefore(m.send)
+})
+
+it.each(['resend', 'campaign-commander'])('requires an explicit verified sender before rotating links for %s', async (provider) => {
+  vi.stubEnv('EMAIL_PROVIDER', provider)
+  vi.stubEnv('CAMPAIGN_COMMANDER_TRANSACTIONAL_KEY', 'fixture')
+  vi.stubEnv('EMAIL_FROM', '  ')
+  expect(emailSetup()).toMatchObject({ ok: false, detail: expect.stringContaining('EMAIL_FROM') })
+  expect(await deliverConfirmation(person)).toMatchObject({ ok: false })
+  expect(m.remove).not.toHaveBeenCalled()
+  expect(m.insert).not.toHaveBeenCalled()
+  expect(m.send).not.toHaveBeenCalled()
 })

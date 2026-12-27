@@ -17,6 +17,7 @@ const notices: Notice[] = [
 
 beforeEach(() => {
   vi.stubEnv('EMAIL_PROVIDER', 'resend')
+  vi.stubEnv('EMAIL_FROM', 'sender@example.test')
   vi.stubEnv('RESEND_API_KEY', 'fixture-key')
   vi.stubEnv('EMAIL_DELIVERY_SOURCE', 'fixture-mail')
   vi.stubEnv('EMAIL_DELIVERY_WEBHOOK_SECRET', 'fixture-notification-secret-only')

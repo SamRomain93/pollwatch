@@ -62,7 +62,7 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   redirect(result === 'challenge' ? '/sign-in/mfa' : next)
 }
 
-export type ActivateState = { errors?: Record<string, string>; username?: string }
+export type ActivateState = { errors?: Record<string, string>; username?: string; requestLink?: boolean }
 
 export async function activate(_prev: ActivateState, formData: FormData): Promise<ActivateState> {
   const parsed = activationSchema.safeParse(Object.fromEntries(formData))
@@ -96,10 +96,8 @@ export async function activate(_prev: ActivateState, formData: FormData): Promis
   if (!record?.volunteerId) {
     await recordAttempt('activate', username, false)
     return {
-      errors: {
-        _form:
-          'That confirmation link is invalid or has expired. Register again and we will send a fresh one.',
-      },
+      errors: { _form: 'This confirmation link is no longer valid. Request a new link with the email address you registered with.' },
+      requestLink: true,
       username,
     }
   }

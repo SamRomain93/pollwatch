@@ -1,4 +1,4 @@
-// A quick check for the simple table DDL used by the migrations. The database
+// Quick check for the simple table DDL used by the migrations. The database
 // drill independently inspects pg_class after actually applying the SQL.
 /** @param {string} sql */
 export function missingRls(sql) {

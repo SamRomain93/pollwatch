@@ -298,7 +298,8 @@ try {
   sql('create role anon nologin; create role authenticated nologin;', 'postgres')
   run('createdb', [database])
   assert.equal(sql('select current_database()'), database)
-  for (let pass = 0; pass < 2; pass++) run('node_modules/.bin/drizzle-kit', ['migrate'])
+  for (let pass = 0; pass < 2; pass++) run('node_modules/.bin/tsx', ['scripts/migrate.ts'])
+  assert.equal(sql('select bootstrap from drizzle.pollwatcher_installation'), 'pending')
   const expected = journal.map((j) =>
     createHash('sha256')
       .update(readFileSync(`drizzle/${j.tag}.sql`))
@@ -325,7 +326,7 @@ try {
     run('createdb', ['pollwatch_staffing_qa'])
     const staffing = new URL(env.DATABASE_URL)
     staffing.pathname = '/pollwatch_staffing_qa'
-    run('node_modules/.bin/drizzle-kit', ['migrate'], {
+    run('node_modules/.bin/tsx', ['scripts/migrate.ts'], {
       DATABASE_URL: staffing.href,
       PGDATABASE: 'pollwatch_staffing_qa',
     })

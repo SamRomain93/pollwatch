@@ -10,7 +10,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { missingRls } from './migration-coverage.mjs'
+import { missingRls } from '../src/lib/db/migration-coverage.mjs'
 
 const failures = []
 const check = (name, ok, detail) => {

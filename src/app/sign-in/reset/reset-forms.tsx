@@ -72,7 +72,7 @@ export function RequestResetForm({ email, phone }: Pick<PublicBrand, 'email' | '
 
       <div className="form-actions">
         <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-          {pending ? 'Sending…' : 'Email me a reset link'}
+          {pending ? 'Sending…' : 'Email me a link'}
         </Button>
       </div>
     </form>

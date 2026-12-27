@@ -6,8 +6,8 @@ const mock = vi.hoisted(() => ({
   change: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error('redirect:' + url) } }))
-vi.mock('@/lib/db', () => ({ db: { query: { users: { findFirst: mock.lookup } } } }))
-vi.mock('@/lib/auth/password', () => ({ verifyPassword: mock.password, hashPassword: async () => 'new-hash' }))
+vi.mock('@/lib/db', () => ({ db: { query: { users: { findFirst: mock.lookup }, authTokens: { findFirst: async () => undefined } } } }))
+vi.mock('@/lib/auth/password', () => ({ hashToken: () => 'test-hash', verifyPassword: mock.password, hashPassword: async () => 'new-hash' }))
 vi.mock('@/lib/auth/rate-limit', () => ({ checkRateLimit: async () => ({ allowed: true }), recordAttempt: async () => {} }))
 vi.mock('@/lib/auth/session', () => ({
   beginPasswordSignIn: mock.begin, createSession: mock.create, destroySession: mock.destroy,
@@ -17,7 +17,7 @@ vi.mock('@/lib/auth/set-password-token', () => ({ findSetPasswordToken: async ()
 vi.mock('@/lib/notify/email', () => ({ sendEmail: vi.fn() }))
 vi.mock('@/lib/notify/templates', () => ({ passwordResetEmail: vi.fn(), resendActivationEmail: vi.fn() }))
 
-import { signIn } from './actions'
+import { activate, signIn } from './actions'
 import * as authenticator from './mfa/actions'
 import { completeReset } from './reset/actions'
 import * as security from '../account/security/actions'
@@ -93,4 +93,12 @@ it('requires a security change action to use both password and authenticator fie
   await expect(security.updateAdminSecurity({}, form({ intent: 'change', password: 'pw', code: '123456' })))
     .resolves.toMatchObject({ error: expect.any(String) })
   expect(mock.change).toHaveBeenCalledOnce()
+})
+
+it('directs an expired form to request an activation link without registering again', async () => {
+  const input = form({ token: 'expired-fixture', username: 'demo', password: 'fixture-pass-1', confirmPassword: 'fixture-pass-1' })
+  const result = await activate({}, input)
+  expect(result.errors?._form).not.toMatch(/register again/i)
+  expect(result.errors?._form).toMatch(/request a new link/i)
+  expect(result).toMatchObject({ requestLink: true })
 })

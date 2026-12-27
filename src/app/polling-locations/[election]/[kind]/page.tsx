@@ -45,7 +45,8 @@ export default async function KindPage(props: PageProps<'/polling-locations/[ele
 
   const isEarly = kind === 'early_voting'
   const precinctCount = locations.reduce((n, l) => n + l.precincts.length, 0)
-  const shiftCount = isEarly ? election.earlyVotingShifts.length : election.electionDayShifts.length
+  const totalSeats = locations.reduce((n, l) => n + l.totalSlots, 0)
+  const seats = `${totalSeats} total ${totalSeats === 1 ? 'seat' : 'seats'}`
   const kindClosed = isEarly
     ? earlyVotingSignupsClosed(election.earlyVotingStart, election.earlyVotingEnd)
     : electionDaySignupsClosed(election.electionDate)
@@ -66,13 +67,14 @@ export default async function KindPage(props: PageProps<'/polling-locations/[ele
             <>
               {formatElectionDate(easternDateTimeToUtc(election.earlyVotingStart, '09:00'))} through{' '}
               {formatElectionDate(easternDateTimeToUtc(election.earlyVotingEnd, '09:00'))} at{' '}
-              {locations.length} sites, in {shiftCount} shifts a day.
+              {locations.length} {locations.length === 1 ? 'site' : 'sites'}. {seats}. Check each site for dates and times.
             </>
           ) : (
             <>
               {formatElectionDate(easternDateTimeToUtc(election.electionDate, '07:00'))}.{' '}
-              {locations.length} polling locations covering {precinctCount} precincts, in{' '}
-              {shiftCount} shifts. Some locations serve more than one precinct.
+              {locations.length} polling {locations.length === 1 ? 'location' : 'locations'}.
+              {precinctCount > 0 && ` ${precinctCount} ${precinctCount === 1 ? 'precinct' : 'precincts'}.`}{' '}
+              {seats}. Check each site for shift times.
             </>
           )
         }

@@ -34,6 +34,7 @@ describe('sendEmail provider selection', () => {
       saved[key] = process.env[key]
       delete process.env[key]
     }
+    process.env.EMAIL_FROM = 'sender@example.test'
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(console, 'info').mockImplementation(() => {})
   })
@@ -90,6 +91,16 @@ describe('sendEmail provider selection', () => {
 
     expect(result).toEqual({ ok: true, id: 'console' })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each(['resend', 'campaign-commander'])('does not fall back to the public mailbox when %s has no sender', async (provider) => {
+    process.env.EMAIL_PROVIDER = provider
+    process.env.RESEND_API_KEY = 'fixture'
+    process.env.CAMPAIGN_COMMANDER_TRANSACTIONAL_KEY = 'fixture'
+    delete process.env.EMAIL_FROM
+    const post = stubFetch(200, { id: 'not-sent' })
+    expect(await sendEmail(message)).toMatchObject({ ok: false, error: expect.stringContaining('EMAIL_FROM') })
+    expect(post).not.toHaveBeenCalled()
   })
 
   it('posts confirmation-shaped mail to Resend', async () => {

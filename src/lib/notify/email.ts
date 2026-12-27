@@ -135,7 +135,7 @@ function senderError(provider: string, { from, replyTo }: Sender) {
   if (!tlsEnabled()) return 'Enable TLS certificate verification before sending email.'
   if (mailDeliveryConfig().mode === 'invalid') return 'Check EMAIL_DELIVERY_SOURCE and EMAIL_DELIVERY_WEBHOOK_SECRET in docs/delivery.md.'
   if (provider === 'smtp' && !smtpConfigured()) return 'Check SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD.'
-  if ((isApiProvider(provider) || provider === 'smtp') && !process.env.EMAIL_FROM?.trim())
+  if (!process.env.EMAIL_FROM?.trim())
     return 'Set EMAIL_FROM to your verified sending address.'
   if (!isMailbox(from.email) || !isMailbox(replyTo))
     return 'Use a single mailbox for EMAIL_FROM and EMAIL_REPLY_TO.'

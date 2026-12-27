@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { missingRls } from '../../../scripts/migration-coverage.mjs'
+import { missingRls } from './migration-coverage.mjs'
 const read = (path: string) => readFileSync(path, 'utf8')
 const pkg = JSON.parse(read('package.json'))
 const lock = JSON.parse(read('package-lock.json'))
@@ -55,4 +55,17 @@ it('checks quoted and unquoted public tables in migration order', () => {
   expect(missingRls(created)).toEqual(['new_data'])
   expect(missingRls(`${created} ALTER TABLE "new_data" ENABLE ROW LEVEL SECURITY;`)).toEqual([])
   expect(missingRls(`${created} ALTER TABLE other DISABLE ROW LEVEL SECURITY;`)).toEqual(['new_data', 'other'])
+})
+
+it('keeps the release test helper inside the Docker build context', () => {
+  expect(read('scripts/check-invariants.mjs')).toContain('../src/lib/db/migration-coverage.mjs')
+  expect(read('.dockerignore')).toContain('!src/**')
+  expect(existsSync('src/lib/db/migration-coverage.mjs')).toBe(true)
+})
+
+it('uses the startup migration engine in the CLI and the native fresh install drill', () => {
+  expect(pkg.scripts['db:migrate']).toBe('tsx scripts/migrate.ts')
+  expect(read('scripts/migrate.ts')).toContain('initializeSchema(')
+  expect(read('scripts/migrate.ts')).toContain("process.env.DATABASE_ALLOW_UPGRADE === '1'")
+  expect(read('scripts/qa-postgres.mjs')).toContain("['scripts/migrate.ts']")
 })

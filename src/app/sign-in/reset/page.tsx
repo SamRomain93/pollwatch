@@ -20,7 +20,7 @@ export default async function ResetRequestPage() {
     <PageShell width="narrow">
       <PageHeader
         title="Reset your password"
-        lede="Enter the email address you registered with and we will send you a link to set a new password. We will remind you of your username as well."
+        lede="Enter the email address you registered with to request a password reset. If you never finished setting up your account, request a new activation link here instead."
       />
 
       <Card>

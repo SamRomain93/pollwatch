@@ -3,7 +3,7 @@
 import { useActionState } from 'react'
 import { passwordHint } from '@/lib/auth/password-rules'
 
-import { Alert, Button, Field, INPUT_CLASS } from '@/components/ui'
+import { Alert, Button, ButtonLink, Field, INPUT_CLASS } from '@/components/ui'
 
 import { activate, type ActivateState } from '../actions'
 
@@ -15,6 +15,7 @@ export function ActivateForm({ token, suggestion }: { token: string; suggestion:
     <form action={action} className="space-y-5" noValidate>
       <input type="hidden" name="token" value={token} />
       {errors._form && <Alert tone="error">{errors._form}</Alert>}
+      {state.requestLink && <ButtonLink href="/sign-in/reset">Request a new link</ButtonLink>}
 
       <Field
         label="Choose a username"
