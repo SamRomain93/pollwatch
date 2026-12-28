@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import { newPassword as password } from './auth/password-rules'
-import { splitBirthdateDigits } from './birthdate'
+import { normalizeBirthdateSeparators, splitBirthdateDigits } from './birthdate'
+import { easternWallClock } from './time'
 
 /** Digits only, so `(202) 555-0101` and `202-555-0101` both store identically. */
 export function normalizePhone(input: string): string {
@@ -31,38 +32,13 @@ const phone = z
 /** A ticked box arrives as "on"; an unticked box is absent. Optional — not a gate. */
 const optionalTick = z.preprocess((v) => v === 'on', z.boolean())
 
-// Accept dates typed on phones, including keypad-only and autofill formats.
-/**
- * Digits with no separators, read as a date of birth.
- *
- * Six to eight digits are the phone keypad (no slash key): `12251960` is
- * 12/25/1960 and `42872` is 4/28/72. Eight digits that start with 19 or 20
- * cannot be a month, so `19601225` is 25 December 1960, the same day as
- * `1960-12-25`. A bare year such as `1960` is left alone.
- */
-function partsFromDigits(value: string): string[] | null {
-  if (/^\d{4}$/.test(value) && /^(?:19|20)\d{2}$/.test(value)) return null
-
-  if (/^\d{8}$/.test(value) && /^(?:19|20)/.test(value)) {
-    const month = Number(value.slice(4, 6))
-    const day = Number(value.slice(6, 8))
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return [value.slice(0, 4), value.slice(4, 6), value.slice(6, 8)]
-    }
-  }
-
-  if (!/^\d{4,8}$/.test(value)) return null
-  const parts = splitBirthdateDigits(value).filter(Boolean)
-  return parts.length === 3 ? parts : null
-}
-
-function normaliseDate(input: string): string | null {
-  const value = input.trim().replace(/\s+/g, '')
+function normaliseDate(input: string, currentYear: number) {
+  const value = normalizeBirthdateSeparators(input)
   if (value === '') return null
 
   const parts = /^\d+$/.test(value)
-    ? partsFromDigits(value)
-    : value.split(/[/\-.]/).filter(Boolean)
+    ? splitBirthdateDigits(value)
+    : value.split('/')
   if (!parts || parts.length !== 3 || parts.some((p) => !/^\d+$/.test(p))) return null
 
   // A four-digit leading number is a year: the ISO order a date picker gives.
@@ -74,37 +50,34 @@ function normaliseDate(input: string): string | null {
     ;[month, day, year] = [a, b, c]
   }
 
-  if (year.length === 2) {
-    // Two digits are ambiguous, so resolve the way a birth year usually goes:
-    // anything past this year's last two digits belongs to the last century.
-    const currentTwo = new Date().getFullYear() % 100
-    year = String(Number(year) > currentTwo ? 1900 + Number(year) : 2000 + Number(year))
+  if (month.length > 2 || day.length > 2 || (year.length !== 2 && year.length !== 4)) return null
+  const abbreviated = year.length === 2
+  let yyyy = Number(year)
+  if (abbreviated) {
+    // Start with the most recent matching calendar year. The age check below
+    // must also rule out the previous century before storing this shortcut.
+    yyyy += currentYear - (currentYear % 100)
+    if (yyyy > currentYear) yyyy -= 100
   }
-  if (year.length !== 4 || month.length > 2 || day.length > 2) return null
-
-  return `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`
+  return { mm: Number(month), dd: Number(day), yyyy, abbreviated }
 }
 
-/**
- * Birthday, stored as an ISO date.
- * Rejects impossible dates like 02/31/1980 by round-tripping through Date.
- */
-export const calendarBirthdate = z
-  .string()
-  .trim()
-  .transform((raw, ctx) => {
-    const value = normaliseDate(raw)
+/** Use the installation's civil date, not the host's date or UTC midnight. */
+function birthdateSchema(minimumAge: 0 | 18) {
+  return z.string().trim().transform((raw, ctx) => {
+    const today = easternWallClock(new Date())
+    const year = today.getUTCFullYear()
+    const value = normaliseDate(raw, year)
     if (!value) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Enter your date of birth as month, day and year — for example 04/28/1972.',
+        message: 'Enter the full month, day and year, for example 04/28/1972 or 04281972.',
       })
       return z.NEVER
     }
-    return value
-  })
-  .transform((value, ctx) => {
-    const [mm, dd, yyyy] = value.split('/').map(Number)
+
+    // Use UTC only to round-trip the input and reject impossible dates.
+    const { mm, dd, yyyy, abbreviated } = value
     const parsed = new Date(Date.UTC(yyyy, mm - 1, dd))
     const valid =
       parsed.getUTCFullYear() === yyyy &&
@@ -115,33 +88,36 @@ export const calendarBirthdate = z
       return z.NEVER
     }
 
-    // Calendar arithmetic, not an averaged year length. Dividing by 365.2425
-    // put the boundary up to a day out in either direction, so somebody could be
-    // refused on their eighteenth birthday, or accepted the day before it.
-    const now = new Date()
-    const had = (years: number) => {
-      const at = new Date(parsed)
-      at.setFullYear(at.getFullYear() + years)
-      return at.getTime() <= now.getTime()
+    // A February 29 anniversary falls on March 1 in a non-leap year.
+    const month = today.getUTCMonth() + 1
+    const pending = month < mm || (month === mm && today.getUTCDate() < dd)
+    const age = year - yyyy - (pending ? 1 : 0)
+    // An age under 20 could also be 100-119. Ask for four digits rather
+    // than selecting a century or making assumptions about eligibility.
+    if (abbreviated && age < 20) {
+      ctx.addIssue({ code: 'custom', message: 'Enter all four digits of the birth year.' })
+      return z.NEVER
     }
-    if (parsed.getTime() > now.getTime()) {
+    if (age < 0) {
       ctx.addIssue({ code: 'custom', message: 'Enter a date of birth in the past.' })
       return z.NEVER
     }
-    if (had(120)) {
-      ctx.addIssue({ code: 'custom', message: 'Check the year — that birthday looks wrong.' })
+    if (age >= 120) {
+      ctx.addIssue({ code: 'custom', message: 'Check the year. That birthday looks wrong.' })
+      return z.NEVER
+    }
+    if (age < minimumAge) {
+      ctx.addIssue({ code: 'custom', message: 'Poll watchers must be at least 18 years old.' })
       return z.NEVER
     }
     return parsed.toISOString().slice(0, 10)
   })
+}
 
-// Compatibility for legacy callers; configurable intake bases eligibility on
-// the jurisdiction’s explicit attestations, not a universal age requirement.
-const birthdate = calendarBirthdate.refine((iso) => {
-  const adultAt = new Date(`${iso}T00:00:00.000Z`)
-  adultAt.setUTCFullYear(adultAt.getUTCFullYear() + 18)
-  return adultAt.getTime() <= Date.now()
-}, 'Poll watchers must be at least 18 years old.')
+// Configurable intake uses the jurisdiction's attestations. Only the legacy
+// forms keep their original minimum age.
+export const calendarBirthdate = birthdateSchema(0)
+const birthdate = birthdateSchema(18)
 
 /**
  * Precinct, as people write it.
@@ -183,9 +159,6 @@ export const registrationSchema = z.object({
     .trim()
     .toLowerCase()
     .max(160),
-  // Required, not optional: precinct is what lets captains organise volunteers
-  // by where they actually are, and chasing it later is far more work than
-  // asking once.
   // Precinct is optional. Treat an entry without any digits as unknown.
   precinct: z.preprocess(
     (v) => v ?? '',

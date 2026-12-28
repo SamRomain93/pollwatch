@@ -147,7 +147,7 @@ export default async function AdminPage(props: PageProps<'/admin'>) {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Registered volunteers" value={totals.volunteers} />
-        <Stat label="Accounts activated" value={totals.activeAccounts} />
+        <Stat label="Active volunteer accounts" value={totals.activeAccounts} />
         <Stat label="Shift slots" value={totals.totalSlots} />
         <Stat
           label="Slots filled"

@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { formatBirthdateInput, splitBirthdateDigits } from './birthdate'
 
-/**
- * A volunteer wrote in to say the registration form would not let her type the
- * slash between month, day and year of her date of birth. She was on a phone:
- * a numeric field opens the number keypad, which has no slash key. So the field
- * has to read a plain run of digits.
- */
+// Phone keypads may lack a slash key. Never guess a missing date boundary.
 describe('a date of birth from a phone keypad', () => {
   it.each([
     ['04281972', '04/28/1972', 'a year typed in full'],
@@ -20,19 +15,15 @@ describe('a date of birth from a phone keypad', () => {
     expect(formatBirthdateInput(typed)).toBe(expected)
   })
 
-  it('does not read a three-digit year as a birth year', () => {
-    // 11, 2, 1, 9, 7, 2 — the greedy reading is 11/21/972, which is not a day
-    // anybody was born on. The day is one digit and the year is 1972.
-    expect(formatBirthdateInput('1121972')).toBe('11/2/1972')
+  it.each(['1850', '1960', ' 2400 ', '121960', '1121972', '11160', '042819721999'])('leaves %s visible for correction without inventing a date', (input) => {
+    expect(formatBirthdateInput(input)).toBe(input.trim())
   })
 
-  it('keeps the date while a full year is still being typed', () => {
-    // 12/25/1960 typed digit by digit. The seventh digit must not collapse the
-    // day to 12/2/5196 and then jump back.
-    const seen = ['1', '12', '122', '1225', '12251', '122519', '1225196', '12251960'].map(
-      (digits) => formatBirthdateInput(digits),
-    )
-    expect(seen).toEqual(['1', '12', '12/2', '12/25', '12/25/1', '12/25/19', '12/25/196', '12/25/1960'])
+  it('distinguishes January 12 from November 2 and January 2 from December 19', () => {
+    expect(formatBirthdateInput('01121972')).toBe('01/12/1972')
+    expect(formatBirthdateInput('11021972')).toBe('11/02/1972')
+    expect(formatBirthdateInput('01021960')).toBe('01/02/1960')
+    expect(formatBirthdateInput('12191960')).toBe('12/19/1960')
   })
 
   it('reads a year-first date, with or without separators', () => {
@@ -45,25 +36,42 @@ describe('a date of birth from a phone keypad', () => {
     expect(formatBirthdateInput('1960-12-2')).toBe('1960-12-2')
   })
 
-  it('ignores slashes and spaces, so typing them changes nothing', () => {
+  it.each([
+    ['1/1/1960', '1/1/1960'],
+    ['1/2/1960', '1/2/1960'],
+    ['1/05/1960', '1/05/1960'],
+    ['1-15-1960', '1/15/1960'],
+    ['1.25.1960', '1/25/1960'],
+    ['1/2/60', '1/2/60'],
+    ['1/9/1960', '1/9/1960'],
+    ['12/1/1960', '12/1/1960'],
+  ])('keeps explicit month and day boundaries for %s on paste and while typing', (input, expected) => {
+    expect(formatBirthdateInput(input)).toBe(expected)
+    expect([...input].reduce((text, char) => formatBirthdateInput(text + char), '')).toBe(expected)
+  })
+
+  it('keeps a typed separator while the next part is still empty', () => {
+    expect(formatBirthdateInput('1/')).toBe('1/')
+    expect(formatBirthdateInput('1/2/')).toBe('1/2/')
+  })
+
+  it('normalizes explicit separators and spaces', () => {
     expect(formatBirthdateInput('04/28/1972')).toBe('04/28/1972')
     expect(formatBirthdateInput('4/28/1972')).toBe('4/28/1972')
     expect(formatBirthdateInput('04 28 1972')).toBe('04/28/1972')
     expect(formatBirthdateInput('04-28-1972')).toBe('04/28/1972')
   })
 
-  it('holds eight digits and no more', () => {
-    expect(formatBirthdateInput('042819721999')).toBe('04/28/1972')
-  })
-
-  it('says nothing back when there is nothing to say', () => {
+  it('does not erase malformed input from an optional field', () => {
     expect(formatBirthdateInput('')).toBe('')
-    expect(formatBirthdateInput('/ /')).toBe('')
+    expect(formatBirthdateInput('/ /')).not.toBe('')
+    expect(formatBirthdateInput('1//2/1960')).toBe('1//2/1960')
   })
 
-  it('hands back the parts it could read while the rest is unfinished', () => {
-    expect(splitBirthdateDigits('4')).toEqual(['4', '', ''])
-    expect(splitBirthdateDigits('428')).toEqual(['4', '28', ''])
-    expect(splitBirthdateDigits('4281')).toEqual(['4', '28', '1'])
+  it('does not split an unfinished date into parts', () => {
+    for (const digits of ['4', '428', '4281', '1225196']) {
+      expect(splitBirthdateDigits(digits)).toBeNull()
+      expect(formatBirthdateInput(digits)).toBe(digits)
+    }
   })
 })

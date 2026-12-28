@@ -32,7 +32,7 @@ export type AdminVolunteerRow = {
   email: string
   precinct: string | null
   username: string | null
-  accountStatus: 'active' | 'awaiting confirmation'
+  accountStatus: 'active' | 'disabled' | 'awaiting confirmation'
   emailSuppressed: boolean
   confirmedResidentVoter: boolean
   confirmedEligibility: boolean
@@ -81,6 +81,7 @@ export async function listVolunteers(scope: AdminScope): Promise<AdminVolunteerR
       cityManager: volunteers.cityManager,
       multiPollingPlaceManager: volunteers.multiPollingPlaceManager,
       username: users.username,
+      accountActive: users.isActive,
       emailSuppressedAt: effectiveEmailBlock,
       emailConfirmedAt: volunteers.emailConfirmedAt,
       registeredAt: volunteers.createdAt,
@@ -93,10 +94,11 @@ export async function listVolunteers(scope: AdminScope): Promise<AdminVolunteerR
     .where(scopeCondition)
     .orderBy(asc(volunteers.lastName), asc(volunteers.firstName))
 
-  return rows.map((row) => ({
+  return rows.map(({ accountActive, ...row }) => ({
     ...row,
     emailSuppressed: row.emailSuppressedAt !== null,
-    accountStatus: row.username ? ('active' as const) : ('awaiting confirmation' as const),
+    // A null flag means the left join found no account, not a disabled one.
+    accountStatus: accountActive === null ? 'awaiting confirmation' : accountActive ? 'active' : 'disabled',
   }))
 }
 
@@ -240,16 +242,13 @@ export async function adminTotals(scope: AdminScope) {
   const locationCondition = locationScopeCondition(scope)
   const volunteerCondition = volunteerScopeCondition(scope)
 
-  // These two counts previously had no WHERE clause at all, while the page above
-  // them told a captain "numbers below cover only the locations assigned to
-  // you". A count is a small leak but it is still a leak: it tells a Exampleton
-  // captain how many volunteers exist in Sample City.
+  // The roster and both totals must cover the same assigned regions.
   const [volunteerRow] = await db.select({ value: count() }).from(volunteers).where(volunteerCondition)
   const [activeRow] = await db
     .select({ value: count() })
     .from(users)
     .innerJoin(volunteers, eq(volunteers.id, users.volunteerId))
-    .where(and(eq(users.role, 'volunteer'), volunteerCondition))
+    .where(and(eq(users.role, 'volunteer'), eq(users.isActive, true), volunteerCondition))
 
   // Exclude closed elections from coverage counts.
   const booked = occupiedByShift()

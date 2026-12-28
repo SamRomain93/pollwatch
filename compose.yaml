@@ -44,6 +44,7 @@ services:
       ADMIN_MFA_REQUIRED: ${ADMIN_MFA_REQUIRED:-0}
       ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY:-}
       SITE_URL: https://localhost:8443
+      NEXT_PUBLIC_TIME_ZONE: ${NEXT_PUBLIC_TIME_ZONE:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
       CONFIRMATION_ALERT_EMAIL: ${CONFIRMATION_ALERT_EMAIL:-}
       # Runtime only. Never pass service credentials to a build or the browser.

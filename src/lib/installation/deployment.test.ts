@@ -80,6 +80,11 @@ describe('deployment templates', () => {
     expect(compose).toContain('network_mode: "service:db"')
     expect(compose).toContain('listen_addresses=127.0.0.1')
     expect(compose).toContain('SITE_URL: https://localhost:8443')
+    const app = compose.split('\n  app:')[1].split('\n  proxy:')[0]
+    const [build, runtime] = app.split('\n    environment:')
+    for (const section of [build, runtime]) {
+      expect(section).toContain('NEXT_PUBLIC_TIME_ZONE: ${NEXT_PUBLIC_TIME_ZONE:-}')
+    }
     expect(compose).toContain('127.0.0.1:8443:8443')
     expect(readFileSync('scripts/docker/Caddyfile', 'utf8')).toContain('tls internal')
   })

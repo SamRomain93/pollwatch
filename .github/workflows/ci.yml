@@ -69,6 +69,8 @@ jobs:
             if docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/ca.crt" 2>/dev/null &&
                curl --max-time 8 --noproxy '*' --ipv4 --fail --silent --cacert "$RUNNER_TEMP/ca.crt" https://localhost:8443/install -o "$RUNNER_TEMP/install.html" &&
                grep -Fq 'Create the first owner' "$RUNNER_TEMP/install.html"; then
+              docker compose exec -T app test -s /app/src/content/instructions.md
+              docker compose exec -T app node -e 'if (process.env.NEXT_PUBLIC_TIME_ZONE !== "America/Denver") process.exit(1)'
               printf '%s\n' 'Fresh installer ready behind verified local HTTPS.'
               exit 0
             fi

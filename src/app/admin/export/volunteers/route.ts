@@ -1,7 +1,7 @@
 import { getAdminContext } from '@/lib/auth/dal'
 import { type AdminVolunteerRow, listVolunteers } from '@/lib/queries/admin'
 import { type ExportColumn, exportResponse } from '@/lib/spreadsheet'
-import { calendarDate, formatUsDate } from '@/lib/time'
+import { calendarDate, easternDateKey, formatUsDate } from '@/lib/time'
 import { formatPhone } from '@/lib/validation'
 
 const yesNo = (value: boolean) => (value ? 'yes' : 'no')
@@ -47,8 +47,8 @@ const columns: ExportColumn<AdminVolunteerRow>[] = [
   { header: 'Most Recent Election', csv: (v) => v.lastElection ?? '' },
   {
     header: 'Registered',
-    csv: (v) => v.registeredAt.toISOString().slice(0, 10),
-    xlsx: (v) => calendarDate(v.registeredAt.toISOString().slice(0, 10)),
+    csv: (v) => easternDateKey(v.registeredAt),
+    xlsx: (v) => calendarDate(easternDateKey(v.registeredAt)),
     numFmt: 'mm/dd/yyyy',
     width: 12,
   },
