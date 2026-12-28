@@ -4,25 +4,11 @@ import { useRef, type ComponentProps } from 'react'
 
 import { formatBirthdateInput } from '@/lib/birthdate'
 
-/**
- * Date of birth, typed on whatever keyboard the device offers.
- *
- * The number keypad a phone shows for a numeric field has no slash key, and a
- * volunteer wrote in to say the form would not let her type one — she could see
- * the numbers in the box and the form kept telling her there was no date. So
- * the slashes are inserted as the digits arrive, and the server reads a plain
- * run of digits as well for the browsers where this never runs.
- *
- * A typed slash is not lost, it is simply unnecessary: the digits are re-read
- * on every keystroke and the formatted value is what stays in the box.
- *
- * "Pick date" opens the device calendar (the same control a type=date field
- * uses) and writes mm/dd/yyyy back into the text box, so the keypad path and
- * the picker path submit the same value.
- */
+/** Accept keypad digits, explicit separators, autofill and the native date picker. */
 export function BirthdateInput({
   className,
   onInput,
+  onBlur,
   id,
   ...props
 }: ComponentProps<'input'>) {
@@ -32,8 +18,7 @@ export function BirthdateInput({
   function applyIso(iso: string) {
     const [year, month, day] = iso.split('-')
     if (!year || !month || !day || !field.current) return
-    const formatted = formatBirthdateInput(`${month}${day}${year}`)
-    field.current.value = formatted
+    field.current.value = `${month}/${day}/${year}`
     field.current.dispatchEvent(new Event('input', { bubbles: true }))
   }
 
@@ -48,12 +33,17 @@ export function BirthdateInput({
         className={`min-w-0 flex-1 ${className ?? ''}`}
         onInput={(event) => {
           const target = event.currentTarget
-          const formatted = formatBirthdateInput(target.value)
-          if (formatted !== target.value) {
-            target.value = formatted
-            target.setSelectionRange(formatted.length, formatted.length)
-          }
+          // Do not turn a partial digit run into explicit month/day boundaries.
+          // The next key might be a slash, or the user might be typing an ISO date.
+          if (/^\d{8}$/.test(target.value)) target.value = formatBirthdateInput(target.value)
           onInput?.(event)
+        }}
+        onBlur={(event) => {
+          const target = event.currentTarget
+          if (/^\d{5,7}$/.test(target.value) || /[/\s.-]/.test(target.value)) {
+            target.value = formatBirthdateInput(target.value)
+          }
+          onBlur?.(event)
         }}
         {...props}
       />

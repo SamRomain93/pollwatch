@@ -37,7 +37,7 @@ export function IntakeFields({ config, values = {}, errors = {}, editing = false
       if (mode === 'hidden') return null
       const required = mode === 'required'
       const value = values[key] ?? ''
-      return <Field key={key} name={key} label={FIELD_LABELS[key]} required={required} error={errors[key]} hint={key === 'birthdate' ? 'Month / day / year' : undefined}>
+      return <Field key={key} name={key} label={FIELD_LABELS[key]} required={required} error={errors[key]} hint={key === 'birthdate' ? 'Month, day and four-digit year. Enter 01/02/1970 or 01021970 for January 2, 1970.' : undefined}>
         {key === 'birthdate' ? <BirthdateInput id={key} name={key} required={required} defaultValue={value} className={INPUT_CLASS} />
           : key === 'city' && cities?.length ? <select id={key} name={key} required={required} defaultValue={value} className={INPUT_CLASS}>
             <option value="">Select a city</option>

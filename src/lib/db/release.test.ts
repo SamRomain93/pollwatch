@@ -5,7 +5,7 @@ const read = (path: string) => readFileSync(path, 'utf8')
 const pkg = JSON.parse(read('package.json'))
 const lock = JSON.parse(read('package-lock.json'))
 it('versions the private source, not an npm publication', () => {
-  expect(pkg.version).toEqual('0.4.0')
+  expect(pkg.version).toEqual('0.4.1')
   expect(pkg.license).toEqual('MIT')
   expect(read('LICENSE')).toContain(` ${pkg.author} and PollWatcher contributors`)
   expect(pkg.private).toBe(true)

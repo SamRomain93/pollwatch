@@ -1,5 +1,15 @@
 # Changes
 
+## 0.4.1
+
+- Keep the month and day you type or paste, including January dates without a leading zero. The form now rejects bare years and ambiguous shortcuts instead of guessing. Use all eight digits for dates entered without separators.
+- The volunteer roster and export now distinguish disabled sign-ins from active accounts and pending confirmations. The dashboard counts only active volunteer accounts.
+- Custom email forms can use the default message fields without a body mapping. Multipart attachments still require a file field.
+- Local Docker Compose passes the election time zone to both the build and the running app.
+- The Registered column in volunteer exports and the dates in spreadsheet filenames use the installation’s local calendar.
+- Contributors can run `npm run typecheck` before the first build.
+- Birthdate checks now follow the installation’s time zone, even when the server is in a different time zone. Enter all four year digits when two centuries are possible. Legacy birthday cutoffs now change at local midnight. Local eligibility rules have not changed. No database migration is needed from 0.4.0.
+
 ## 0.4.0
 
 - Choose authenticated SMTP, a preset or a custom HTTPS API for email. Optional SMS now supports JSON or form bodies, configurable authentication, receipt mapping and explicit acceptance checks. Existing relay settings still work. Signed inbound STOP and number-specific consent are still required.

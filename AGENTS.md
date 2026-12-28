@@ -18,7 +18,7 @@ Use any editor or coding agent, or work without one. This file is not a runtime 
 
 ## How to check your work
 
-Node 24: `npm ci --ignore-scripts`, then `npm test -- src/lib/notify/sms.test.ts` (substitute affected tests). `npm run test:transports` uses only loopback. Run `npm run release:verify -- --offline` with PostgreSQL 17 tools and OpenSSL before handing off. This runs the database drill, build and type checks. `npm run release:verify` also checks live dependency advisories; it does not deploy. Review the staged diff, including new files. Report the commands, results and anything not run. A human contributor reviews and owns the changes.
+Node 24: `npm ci --ignore-scripts`, `npm run typecheck`, then `npm test -- src/lib/notify/sms.test.ts` (substitute affected tests). `npm run test:transports` uses only loopback. Run `npm run release:verify -- --offline` with PostgreSQL 17 tools and OpenSSL before handing off. This runs the database drill, build and type checks. `npm run release:verify` also checks live dependency advisories; it does not deploy. Review the staged diff, including new files. Report the commands, results and anything not run. A human contributor reviews and owns the changes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

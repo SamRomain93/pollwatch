@@ -32,6 +32,29 @@ describe.skipIf(!run)('private disposable cluster only', () => {
   afterAll(async () => {
     if (client) await client.end()
   })
+  it('distinguishes pending, active and disabled sign-ins on the volunteer roster', async () => {
+    const [v] = await q(`insert into volunteers(first_name,last_name,email)
+      values ('Account','Example','roster-status@example.test') returning id`)
+    const status = async () => (await listVolunteers(county)).find(row => row.id === v.id)?.accountStatus
+    try {
+      const initial = (await adminTotals(county)).activeAccounts
+      expect(await status()).toBe('awaiting confirmation')
+      await q(`insert into users(volunteer_id,username,password_hash)
+        values ($1,'roster-status','fixture')`, [v.id])
+      expect(await status()).toBe('active')
+      expect((await adminTotals(county)).activeAccounts).toBe(initial + 1)
+      expect((await adminTotals(isolated)).activeAccounts).toBe(0)
+      await q('update users set is_active = false where volunteer_id = $1', [v.id])
+      expect(await status()).toBe('disabled')
+      expect((await adminTotals(county)).activeAccounts).toBe(initial)
+      await q('update users set is_active = true where volunteer_id = $1', [v.id])
+      expect(await status()).toBe('active')
+      expect((await adminTotals(county)).activeAccounts).toBe(initial + 1)
+    } finally {
+      await q('delete from volunteers where id = $1', [v.id])
+    }
+  })
+
   it('shows delivery blocks to staff, the volunteer and standalone administrators without changing eligibility', async () => {
     const { listSuppressedAdmins } = await import('@/lib/notify/suppression')
     const { ownAvailability, crewRoster } = await import('@/lib/crew/store')

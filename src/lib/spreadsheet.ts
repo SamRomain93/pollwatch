@@ -3,6 +3,7 @@ import 'server-only'
 import ExcelJS from 'exceljs'
 
 import { csvResponse, toCsv } from '@/lib/csv'
+import { easternDateKey } from '@/lib/time'
 
 /**
  * Admin exports as Excel workbooks (the default) or CSV (`?format=csv`).
@@ -39,7 +40,7 @@ export function exportFormat(request: Request): ExportFormat {
 
 /** `pollwatcher-volunteers-2026-11-03.xlsx` */
 export function datedExportFilename(base: string, format: ExportFormat): string {
-  return `${base}-${new Date().toISOString().slice(0, 10)}.${format}`
+  return `${base}-${easternDateKey(new Date())}.${format}`
 }
 
 const MIN_WIDTH = 8

@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { type ExportColumn, exportFormat, exportResponse, toXlsx } from '@/lib/spreadsheet'
 import { calendarDate, easternToUtc, easternWallClock } from '@/lib/time'
@@ -47,6 +47,47 @@ async function load(bytes: Uint8Array) {
   await workbook.xlsx.load(bytes as unknown as ArrayBuffer)
   return workbook.worksheets[0]
 }
+
+it.each([
+  ['America/New_York', '2027-01-01T02:00:00Z', '2026-12-31'],
+  ['Pacific/Guam', '2026-12-31T15:00:00Z', '2027-01-01'],
+])('exports the registration day in %s in both CSV and Excel', async (zone, instant, expected) => {
+  vi.resetModules()
+  vi.stubEnv('NEXT_PUBLIC_TIME_ZONE', zone)
+  const scope = { kind: 'county' }
+  const listVolunteers = vi.fn(async () => [{
+    firstName: 'Example', lastName: 'Volunteer', birthdate: '1970-01-02',
+    registeredAt: new Date(instant), accountStatus: 'disabled',
+  }])
+  vi.doMock('@/lib/auth/dal', () => ({ getAdminContext: async () => ({ scope }) }))
+  vi.doMock('@/lib/queries/admin', () => ({ listVolunteers }))
+  try {
+    const { GET } = await import('@/app/admin/export/volunteers/route')
+    const url = 'https://example.test/admin/export/volunteers'
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(instant))
+    const csvFile = await GET(new Request(`${url}?format=csv`))
+    const workbook = await GET(new Request(url))
+    expect.soft(csvFile.headers.get('content-disposition')).toContain(`-${expected}.csv`)
+    expect.soft(workbook.headers.get('content-disposition')).toContain(`-${expected}.xlsx`)
+    const csv = await csvFile.text()
+    const sheet = await load(new Uint8Array(await workbook.arrayBuffer()))
+    expect(listVolunteers).toHaveBeenCalledWith(scope)
+    const [header, row] = csv.split('\r\n').map(line => line.split(','))
+    expect(row[header.indexOf('Account Status')]).toBe('disabled')
+    expect(row[header.indexOf('Date of Birth')]).toBe('01/02/1970')
+    expect.soft(row[header.indexOf('Registered')]).toBe(expected)
+    const cell = (label: string) => sheet.getRow(2).getCell(header.indexOf(label) + 1)
+    expect(cell('Registered').value).toEqual(new Date(`${expected}T00:00:00Z`))
+    expect(cell('Date of Birth').value).toEqual(new Date('1970-01-02T00:00:00Z'))
+  } finally {
+    vi.useRealTimers()
+    vi.doUnmock('@/lib/auth/dal')
+    vi.doUnmock('@/lib/queries/admin')
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  }
+})
 
 describe('exportFormat', () => {
   it('defaults to xlsx and honours ?format=csv', () => {

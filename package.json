@@ -1,6 +1,6 @@
 {
   "name": "pollwatcher",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "author": "Sam Romain",
   "description": "Self-hosted poll watcher scheduling for local volunteer teams.",
   "private": true,
@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "check": "node scripts/check-invariants.mjs",
     "db:generate": "drizzle-kit generate",

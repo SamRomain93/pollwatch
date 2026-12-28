@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { activationSchema, resetCompleteSchema, signInSchema, contactSchema, registrationSchema, volunteerCreateSchema } from './validation'
+import { activationSchema, calendarBirthdate, resetCompleteSchema, signInSchema, contactSchema, registrationSchema, volunteerCreateSchema } from './validation'
 
 const paperSignup = {
   firstName: 'Demo',
@@ -108,25 +108,71 @@ describe('contactSchema', () => {
 })
 
 describe('the age check', () => {
-  const iso = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`
   const parse = (birthdate: string) =>
     volunteerCreateSchema.safeParse({ ...paperSignup, birthdate }).success
 
-  it('accepts somebody on their eighteenth birthday', () => {
-    // Averaged-year arithmetic (365.2425 days) put this boundary up to a day
-    // out, so a volunteer could be refused on the very day they became eligible.
-    const today = new Date()
-    const eighteenToday = new Date(today)
-    eighteenToday.setFullYear(today.getFullYear() - 18)
-    expect(parse(iso(eighteenToday))).toBe(true)
+  async function installation(zone: string) {
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_TIME_ZONE', zone)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    return import('./validation')
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+    vi.resetModules()
   })
 
-  it('refuses somebody one day short of it', () => {
-    const today = new Date()
-    const tomorrow = new Date(today)
-    tomorrow.setDate(today.getDate() + 1)
-    tomorrow.setFullYear(today.getFullYear() - 18)
-    expect(parse(iso(tomorrow))).toBe(false)
+  it.each([
+    ['America/New_York', '2008-12-28', '2026-12-28T05:00:00Z'],
+    ['America/Los_Angeles', '2008-07-15', '2026-07-15T07:00:00Z'],
+    ['Pacific/Honolulu', '2009-01-01', '2027-01-01T10:00:00Z'],
+    ['Pacific/Guam', '2008-07-15', '2026-07-14T14:00:00Z'],
+    ['America/New_York', '2008-02-29', '2026-03-01T05:00:00Z'],
+  ])('uses %s midnight for the legacy age check on %s', async (zone, birthdate, midnight) => {
+    const forms = await installation(zone)
+    const record = { ...paperSignup, birthdate, servedBefore: 'no' }
+    vi.setSystemTime(Date.parse(midnight) - 1)
+    // Configurable intake checks the date, not a nationwide age requirement.
+    expect(forms.calendarBirthdate.parse(birthdate)).toBe(birthdate)
+    expect(forms.registrationSchema.safeParse(record).success).toBe(false)
+    expect(forms.volunteerCreateSchema.safeParse(record).success).toBe(false)
+    vi.setSystemTime(Date.parse(midnight))
+    expect(forms.registrationSchema.parse(record).birthdate).toBe(birthdate)
+    expect(forms.volunteerCreateSchema.parse(record).birthdate).toBe(birthdate)
+  })
+
+  it('uses the same local New Year for future dates, two-digit years and the 120-year limit', async () => {
+    const { calendarBirthdate } = await installation('Pacific/Honolulu')
+    const midnight = Date.parse('2027-01-01T10:00:00Z')
+    vi.setSystemTime(midnight - 1)
+    expect(calendarBirthdate.safeParse('2027-01-01').success).toBe(false)
+    expect(calendarBirthdate.parse('01/01/27')).toBe('1927-01-01')
+    expect(calendarBirthdate.parse('1907-01-01')).toBe('1907-01-01')
+    vi.setSystemTime(midnight)
+    expect(calendarBirthdate.parse('2027-01-01')).toBe('2027-01-01')
+    expect(calendarBirthdate.safeParse('01/01/27').success).toBe(false)
+    expect(calendarBirthdate.parse('01/01/1927')).toBe('1927-01-01')
+    expect(calendarBirthdate.parse('01/01/2027')).toBe('2027-01-01')
+    expect(calendarBirthdate.safeParse('1907-01-01').success).toBe(false)
+  })
+
+  it('requires a full year until the older reading reaches the 120-year limit', async () => {
+    const { calendarBirthdate, registrationSchema } = await installation('America/Chicago')
+    const midnight = Date.parse('2027-01-02T06:00:00Z')
+    vi.setSystemTime(midnight - 1)
+    for (const birthdate of ['01/02/07', '010207', '1/2/07', '01/01/27']) {
+      expect(calendarBirthdate.safeParse(birthdate).success).toBe(false)
+      expect(registrationSchema.shape.birthdate.safeParse(birthdate).success).toBe(false)
+    }
+    expect(calendarBirthdate.parse('1907-01-02')).toBe('1907-01-02')
+    expect(calendarBirthdate.parse('2007-01-02')).toBe('2007-01-02')
+    expect(calendarBirthdate.parse('2008-01-02')).toBe('2008-01-02')
+    vi.setSystemTime(midnight)
+    expect(calendarBirthdate.safeParse('1907-01-02').success).toBe(false)
+    expect(calendarBirthdate.parse('01/02/07')).toBe('2007-01-02')
+    expect(registrationSchema.shape.birthdate.parse('010207')).toBe('2007-01-02')
   })
 
   it('accepts an ordinary adult', () => {
@@ -139,11 +185,12 @@ describe('the age check', () => {
 })
 
 describe('dates people actually type', () => {
-  // A volunteer wrote in to say the form kept telling him he had not entered a
-  // date of birth when he plainly had. The rule demanded exactly mm/dd/yyyy —
-  // zero padding and slashes — and refused everything else with "Use
-  // mm/dd/yyyy", which reads as "you left it blank" when you are looking at a
-  // date sitting in the box.
+  // Freeze the reference date for examples that use a two-digit year.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-01T12:00:00Z'))
+  })
+  afterEach(() => { vi.useRealTimers() })
   const parse = (birthdate: string) => volunteerCreateSchema.safeParse({ ...paperSignup, birthdate })
 
   it.each([
@@ -156,7 +203,7 @@ describe('dates people actually type', () => {
     ['01/05/60', 'a two-digit year'],
     ['12251960', 'a phone number keypad, which has no slash key'],
     ['122560', 'a keypad and a two-digit year'],
-    ['1121972', 'a keypad, with no leading zero on the month'],
+    ['4281972', 'a keypad, with no leading zero on the month'],
     ['151960', 'a keypad, no leading zero on month or day'],
     ['1/5/60', 'month, day and a two-digit year, without padding'],
     ['42872', 'a keypad date with a two-digit year'],
@@ -178,11 +225,29 @@ describe('dates people actually type', () => {
     expect(r.success && r.data.birthdate).toBe('1960-01-05')
   })
 
-  it('does not turn a bare year into a birthday', () => {
-    // A keypad run is only read as a date when there are enough digits to be
-    // one. "1960" is a year somebody typed, not the ninth of January.
-    expect(parse('1960').success).toBe(false)
-    expect(parse('1972').success).toBe(false)
+  it.each(['1 2 1960', '1 02 1960', '1 / 2 / 1960', '1960 01 02'])('preserves January 2 in %s', (value) => {
+    const parsed = parse(value)
+    expect(parsed.success && parsed.data.birthdate).toBe('1960-01-02')
+  })
+
+  it.each(['0000', '1850', ' 1850 ', '1800', '1890', '1960', '1972', '2400', '9999'])('never turns a bare year %s into a birthday', (value) => {
+    expect(calendarBirthdate.safeParse(value).success).toBe(false)
+    expect(parse(value).success).toBe(false)
+    expect(registrationSchema.shape.birthdate.safeParse(value).success).toBe(false)
+  })
+
+  it.each(['1121972', '121960', '11160', ' 010219601 ', '1//2/1960', '/1/2/1960', '1/2/1960/'])('asks for a complete unambiguous date instead of guessing %s', (value) => {
+    expect(calendarBirthdate.safeParse(value).success).toBe(false)
+    expect(parse(value).success).toBe(false)
+  })
+
+  it.each([
+    ['01121972', '1972-01-12'], ['11021972', '1972-11-02'],
+    ['01021960', '1960-01-02'], ['12191960', '1960-12-19'],
+    ['1/12/1972', '1972-01-12'], ['11/2/1972', '1972-11-02'],
+    ['1/2/1960', '1960-01-02'], ['12/19/60', '1960-12-19'],
+  ])('distinguishes the explicit date %s', (value, iso) => {
+    expect(calendarBirthdate.parse(value)).toBe(iso)
   })
 
   it('still refuses a date that does not exist', () => {

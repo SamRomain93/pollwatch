@@ -99,6 +99,33 @@ it('maps nested JSON and file bytes once without turning message content into te
     track: false,
   })
 })
+it.each(['form', 'multipart'])('uses flat default %s fields without losing attachments', async (format) => {
+  config({ format, auth: { header: 'X-Key' } })
+  expect(emailSetup()).toMatchObject({ ok: true, attachments: false })
+  expect((await sendEmail(attached)).ok).toBe(false)
+  expect(fetcher).not.toHaveBeenCalled()
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 202 }))
+  expect(await sendEmail(msg)).toEqual({ ok: true })
+  const { headers, body } = request()
+  expect(headers.get('X-Key')).toBe(key)
+  const fields = body instanceof FormData ? body : new URLSearchParams(String(body))
+  expect(fields.get('to')).toBe(to)
+  expect(fields.get('fromEmail')).toBe(from)
+  expect(fields.get('text')).toBe(msg.text)
+  expect(fields.get('subject')).toBe(msg.subject)
+  expect(fields.has('attachments')).toBe(false)
+})
+
+it('keeps default multipart message fields when a file part is configured', async () => {
+  config({ format: 'multipart', fileField: 'upload' })
+  expect(emailSetup()).toMatchObject({ ok: true, attachments: true })
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 202 }))
+  expect(await sendEmail(attached)).toEqual({ ok: true })
+  const form = request().body as FormData
+  expect(form.get('to')).toBe(to)
+  expect(await (form.get('upload') as File).text()).toBe(file.content)
+})
+
 it('sends URL-encoded fields with basic authentication, no silent loss of files', async () => {
   config({
     format: 'form',

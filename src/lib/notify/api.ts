@@ -46,7 +46,7 @@ const schema = z.strictObject({
   successValue: z.union([z.boolean(), z.number(), z.string()]).optional(),
 })
 type Settings = z.infer<typeof schema>
-const defaultBody = {
+const defaultFields = {
   fromEmail: '{{fromEmail}}',
   fromName: '{{fromName}}',
   replyTo: '{{replyTo}}',
@@ -55,8 +55,8 @@ const defaultBody = {
   subject: '{{subject}}',
   text: '{{text}}',
   html: '{{html}}',
-  attachments: '{{attachments}}',
 }
+const defaultJson = { ...defaultFields, attachments: '{{attachments}}' }
 const defaultFile = { filename: '{{filename}}', content: '{{base64}}', type: '{{mime}}' }
 const sender = { email: '{{fromEmail}}', name: '{{fromName}}' }
 const recipient = { email: '{{to}}' }
@@ -224,7 +224,7 @@ function prepare(
   const attached = files.length > 0
   const used = new Set<string>()
   const fields = render(
-    settings.body ?? defaultBody,
+    settings.body ?? (format === 'json' ? defaultJson : defaultFields),
     {
       to: msg.to,
       toName: msg.toName ?? '',
